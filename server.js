@@ -188,7 +188,10 @@ const EL=(E.ERLC_API_BASE||'https://api.erlc.gg/v1/server').replace(/\/$/,'');
 const GKEY=E.ERLC_GLOBAL_KEY?{Authorization:E.ERLC_GLOBAL_KEY}:{};
 const erlc=async(s,p,o={})=>{const key=dec(s.keyEnc);if(!key)throw{code:400,msg:'No ER:LC server key set. A server admin can add one in Admin settings.'};
  const x=await fetch(EL+p,{...o,headers:{...GKEY,'server-key':key,'Content-Type':'application/json'},signal:AbortSignal.timeout(8000)});const j=await x.json().catch(()=>({}));
- if(!x.ok)throw{code:x.status,msg:j.message||'ER:LC API error '+x.status};return j};
+ if(!x.ok){let msg=j.message||'ER:LC API error '+x.status;const link=/https:\/\/api\.erlc\.gg\/server-owners\/server\/[\w-]+\/authorize\/\d+/.exec(msg);
+  if(link&&/not authorized/i.test(msg)){if(Date.now()-(s.askedAuth||0)>864e5){s.askedAuth=Date.now();notify(s.ownerId,'Authorize Tidal for remote commands',`Please open this link for ${s.name}: ${link[0]}`);save()}
+   msg='Remote commands are not authorized yet. The server owner has been asked on the Tidal website (check the bell).'}
+  throw{code:x.status,msg}}return j};
 const isMass=c=>{const p=String(c).toLowerCase().trim().split(/\s+/);return[':kick',':ban'].includes(p[0])&&(p[1]||'').split(',').some(t=>t==='all'||t==='others')};
 const PATHS={info:'',players:'/players',queue:'/queue',staff:'/staff',joinlogs:'/joinlogs',killlogs:'/killlogs',commandlogs:'/commandlogs',modcalls:'/modcalls',bans:'/bans',vehicles:'/vehicles'};
 const fail=(r,e)=>r.status(e.code||500).json({error:e.msg||'Request failed'});
