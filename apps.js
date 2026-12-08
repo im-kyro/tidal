@@ -42,28 +42,31 @@ app.get(B,load,async(q,r)=>{const s=q.s,u=q.user,ed=!!u&&can(u,s,'applications')
 app.get(B+'/form/:slug',load,(q,r)=>{const a=q.s.apps.find(a=>a.slug===q.params.slug);a?r.json({...a,server:q.s.name,autoRole:undefined}):err(r,'Application not found',404)});
 
 app.post(B+'/forms',need,load,editor,async(q,r)=>{if(!await botIn(q.s.id))return err(r,'Add the bot first',403);
- const b=q.body,slug=str(b.slug,30).toLowerCase().replace(/[^a-z0-9-]/g,'');if(!slug||slug==='manage')return err(r,'Pick a different link name');
- const questions=(Array.isArray(b.questions)?b.questions:[]).slice(0,25).map(x=>({text:str(x.text,200),type:TYPES.includes(x.type)?x.type:'short'})).filter(x=>x.text);
+ const b=q.body,slug=str(b.slug,30).toLowerCase().replace(/[^a-z0-9-]/g,'');if(!slug||slug==='manage'||slug==='roles')return err(r,'Pick a different link name');
+ const questions=(Array.isArray(b.questions)?b.questions:[]).slice(0,25).map(x=>({text:str(x.text,200),help:str(x.help,200),required:x.required!==false,type:TYPES.includes(x.type)?x.type:'short'})).filter(x=>x.text);
  if(!questions.length)return err(r,'Add at least one question');
  if(questions.filter(x=>x.type==='photo').length>3)return err(r,'Up to 3 photo questions');
  const old=q.s.apps.find(a=>a.slug===slug);if(!old&&q.s.apps.length>=30)return err(r,'Application limit reached');
  // auto role hands out Discord permissions, so only server admins may set it
- const a={slug,title:str(b.title,80)||slug,category:str(b.category,40)||'General',private:!!b.private,open:b.open!==false,inServer:!!b.inServer,needRole:snow(b.needRole),autoRole:isAdm(q.user,q.s)?snow(b.autoRole):(old?old.autoRole:''),questions};
+ const a={slug,title:str(b.title,80)||slug,category:str(b.category,40)||'General',private:!!b.private,open:b.open!==false,inServer:!!b.inServer,description:str(b.description,1000),multiple:!!b.multiple,needRoblox:!!b.needRoblox,cooldown:Math.min(Math.max(parseInt(b.cooldown)||0,0),365),maxLogs:b.maxLogs===''||b.maxLogs==null?'':Math.max(parseInt(b.maxLogs)||0,0),needRole:snow(b.needRole),autoRole:isAdm(q.user,q.s)?snow(b.autoRole):(old?old.autoRole:''),questions};
  old?Object.assign(old,a):q.s.apps.push(a);save();r.json(a)});
 app.delete(B+'/forms/:slug',need,load,editor,(q,r)=>{q.s.apps=q.s.apps.filter(a=>a.slug!==q.params.slug);save();r.json({ok:true})});
 
 app.post(B+'/form/:slug',need,load,async(q,r)=>{const s=q.s,u=q.user,a=s.apps.find(a=>a.slug===q.params.slug);if(!a||!a.open)return err(r,'This application is closed');
- if(s.subs.some(x=>x.uid===u.id&&x.slug===a.slug&&x.status==='pending'))return err(r,'You already have one waiting for review');
+ if(a.needRoblox&&!u.roblox)return err(r,'Link your Roblox account first (account menu, top right)');
+ if(typeof a.maxLogs==='number'){if(!u.roblox)return err(r,'Link your Roblox account first');if((s.cases||[]).filter(c=>c.targetId===u.roblox.id&&['warn','kick','ban'].includes(c.type)).length>a.maxLogs)return err(r,'You have too many moderation logs to apply')}
+ if(a.cooldown&&s.subs.some(x=>x.uid===u.id&&x.slug===a.slug&&x.reviewed>Date.now()-a.cooldown*864e5))return err(r,`Wait ${a.cooldown} day(s) after a review before applying again`);
+ if(!a.multiple&&s.subs.some(x=>x.uid===u.id&&x.slug===a.slug&&x.status==='pending'))return err(r,'You already have one waiting for review');
  if(a.inServer||a.needRole){const d=await member(s.id,u.id);if(!d)return err(r,'Join the Discord server first');if(a.needRole&&!d.roles.includes(a.needRole))return err(r,'You are missing the required Discord role')}
  const answers=[];for(const[i,x]of a.questions.entries()){const v=String((q.body.answers||[])[i]??'');
   const ok=x.type==='photo'?/^data:image\/jpeg;base64,[A-Za-z0-9+/=]{1,150000}$/.test(v):x.type==='yesno'?['Yes','No'].includes(v):x.type==='date'?/^\d{4}-\d\d-\d\d$/.test(v):!!v.trim();
-  if(!ok)return err(r,'Check your answer to: '+x.text);answers.push({q:x.text,type:x.type,a:x.type==='photo'?v:v.slice(0,1500)})}
+  if(!ok&&(v||x.required!==false))return err(r,'Check your answer to: '+x.text);answers.push({q:x.text,type:x.type,a:x.type==='photo'?v:v.slice(0,1500)})}
  if(s.subs.filter(x=>x.status==='pending').length>=100)return err(r,'The review queue is full. Try later.');
- s.subs.push({id:crypto.randomUUID(),slug:a.slug,title:a.title,uid:u.id,username:u.username,answers,status:'pending',at:Date.now()});save();r.json({ok:true})});
+ s.subs.push({id:crypto.randomUUID(),slug:a.slug,title:a.title,uid:u.id,username:u.username,roblox:u.roblox?u.roblox.name:'',answers,status:'pending',at:Date.now()});save();r.json({ok:true})});
 
 app.post(B+'/subs/:id',need,load,admin,async(q,r)=>{const s=q.s,x=s.subs.find(x=>x.id===q.params.id);if(!x||x.status!=='pending')return err(r,'Already reviewed');
  const yes=q.body.accept===true,reason=str(q.body.reason,500),a=s.apps.find(a=>a.slug===x.slug);
- x.status=yes?'accepted':'denied';x.by=q.user.username;
+ x.status=yes?'accepted':'denied';x.by=q.user.username;x.reviewed=Date.now();
  x.answers.forEach(v=>{if(v.type==='photo')v.a=''});// free storage once reviewed
  const role=yes&&a&&a.autoRole?!!await dc(`/guilds/${s.id}/members/${x.uid}/roles/${a.autoRole}`,'PUT'):null;
  const sent=await dm(x.uid,`Your **${x.title}** application for **${s.name}** was ${x.status}.${reason?'\nReason: '+reason:''}`);
