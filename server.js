@@ -195,6 +195,10 @@ app.get('/api/servers/:id/erlc/:what',need,mine,async(q,r)=>{const p=PATHS[q.par
 app.post('/api/servers/:id/erlc-command',need,mine,async(q,r)=>{const c=String(q.body.command||'').slice(0,200);if(!c.startsWith(':'))return r.status(400).json({error:'Commands start with :'});
  if(isMass(c)&&q.user.id!==q.srv.ownerId)return r.status(403).json({error:'Only the server owner can kick or ban all/others'});
  try{await erlc(q.srv,'/command',{method:'POST',body:JSON.stringify({command:c})});q.srv.cases.push({id:crypto.randomUUID(),type:'command',target:'',reason:c,by:q.user.username,byId:q.user.id,at:Date.now()});save();r.json({ok:true})}catch(e){fail(r,e)}});
+app.post('/api/bot/erlc',async(q,r)=>{if(!E.BOT_API_KEY||q.get('x-bot-key')!==E.BOT_API_KEY)return r.status(401).json({error:'Bad bot key'});
+ const s=db.servers[q.body.guild],c=String(q.body.command||'').slice(0,200);if(!s||s.banned)return r.json({error:'This server is not set up on Tidal.'});
+ try{if(c){await erlc(s,'/command',{method:'POST',body:JSON.stringify({command:c})});return r.json({ok:true})}
+  r.json({Players:await erlc(s,'/players'),Queue:await erlc(s,'/queue')})}catch(e){r.json({error:e.msg||'ER:LC request failed'})}});
 app.get('/api/servers/:id/cases',need,mine,async(q,r)=>{const L=q.srv.cases.filter(c=>c.type!=='command').slice(-200).reverse(),av=await avatars(L.slice(0,60).map(c=>c.targetId));
  r.json(L.map(c=>({...c,targetAv:av[c.targetId]||null})))});
 app.get('/api/roblox/:name',need,async(q,r)=>{const u=await rbUser(String(q.params.name).slice(0,20));if(!u)return r.status(404).json({error:'Roblox user not found'});const a=await avatars([u.id]);r.json({...u,avatar:a[u.id]})});
