@@ -82,7 +82,7 @@ const avatars=async ids=>{ids=[...new Set(ids.filter(Boolean))];const need=ids.f
  if(need.length)try{const j=await(await fetch(`https://thumbnails.roblox.com/v1/users/avatar-headshot?userIds=${need.join(',')}&size=150x150&format=Png&isCircular=false`,{signal:AbortSignal.timeout(5000)})).json();(j.data||[]).forEach(d=>avc[d.targetId]={t:Date.now(),u:d.imageUrl})}catch{}
  return Object.fromEntries(ids.map(i=>[i,(avc[i]&&avc[i].u)||null]))};
 // ---- app + middleware
-const app=express();app.set('trust proxy',1);app.use(express.json());
+const app=express();app.set('trust proxy',1);app.use(express.json({limit:'600kb'}));
 app.use((q,r,n)=>{const o=q.headers.origin;if(o&&/^https:\/\/([a-z]+\.)?tidalz\.xyz$/.test(o))r.set({'Access-Control-Allow-Origin':o,'Access-Control-Allow-Credentials':'true','Access-Control-Allow-Headers':'Content-Type','Access-Control-Allow-Methods':'GET,POST,PUT,PATCH,DELETE'});if(q.method==='OPTIONS')return r.sendStatus(204);n()});
 app.use((q,r,n)=>{const v=unsign(cookies(q).tid);if(v){const[id,exp]=v.split(':');if(+exp>Date.now())q.user=db.users[id]}n()});
 const OPENAPI=/^\/api\/(me|status|files|alerts|stats|feed|ping|support|discover)/;
@@ -90,6 +90,11 @@ app.use((q,r,n)=>{if(db.maint.on&&q.path.startsWith('/api/')&&!OPENAPI.test(q.pa
 const need=(q,r,n)=>q.user?n():r.status(401).json({error:'Sign in required'});
 const adm=(q,r,n)=>isAdmin(q.user)?n():r.status(403).json({error:'Admins only'});
 const cookieOpts='Path=/; HttpOnly; SameSite=Lax; Max-Age=315360000'+(BASE.startsWith('https')?'; Secure':'');
+require('./apps')(app,{db,save,need,roleOf,active,E,CID});
+// plain URLs: old ?links redirect (?admin and ?edit stay as they are)
+app.get('/',(q,r,n)=>{const p=new URLSearchParams(q.originalUrl.split('?')[1]||'');
+ if(p.has('s'))return r.redirect('/servers/'+encodeURIComponent(p.get('s'))+(p.get('t')?'/'+encodeURIComponent(p.get('t')):''));
+ const k=['status','discover','servers','terms','privacy','wrapped'].find(k=>p.has(k));if(!k)return n();p.delete(k);const rest=p.toString();r.redirect('/'+k+(rest?'?'+rest:''))});
 // ---- Discord OAuth
 app.get('/auth/login',(q,r)=>{const st=crypto.randomBytes(12).toString('hex');
  r.append('Set-Cookie',`tst=${sign(st)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=600`+(BASE.startsWith('https')?'; Secure':''));
@@ -188,10 +193,7 @@ const EL=(E.ERLC_API_BASE||'https://api.erlc.gg/v1/server').replace(/\/$/,'');
 const GKEY=E.ERLC_GLOBAL_KEY?{Authorization:E.ERLC_GLOBAL_KEY}:{};
 const erlc=async(s,p,o={})=>{const key=dec(s.keyEnc);if(!key)throw{code:400,msg:'No ER:LC server key set. A server admin can add one in Admin settings.'};
  const x=await fetch(EL+p,{...o,headers:{...GKEY,'server-key':key,'Content-Type':'application/json'},signal:AbortSignal.timeout(8000)});const j=await x.json().catch(()=>({}));
- if(!x.ok){let msg=j.message||'ER:LC API error '+x.status;const link=/https:\/\/api\.erlc\.gg\/server-owners\/server\/[\w-]+\/authorize\/\d+/.exec(msg);
-  if(link&&/not authorized/i.test(msg)){if(Date.now()-(s.askedAuth||0)>864e5){s.askedAuth=Date.now();notify(s.ownerId,'Authorize Tidal for remote commands',`Please open this link for ${s.name}: ${link[0]}`);save()}
-   msg='Remote commands are not authorized yet. The server owner has been asked on the Tidal website (check the bell).'}
-  throw{code:x.status,msg}}return j};
+ if(!x.ok)throw{code:x.status,msg:j.message||'ER:LC API error '+x.status};return j};
 const isMass=c=>{const p=String(c).toLowerCase().trim().split(/\s+/);return[':kick',':ban'].includes(p[0])&&(p[1]||'').split(',').some(t=>t==='all'||t==='others')};
 const PATHS={info:'',players:'/players',queue:'/queue',staff:'/staff',joinlogs:'/joinlogs',killlogs:'/killlogs',commandlogs:'/commandlogs',modcalls:'/modcalls',bans:'/bans',vehicles:'/vehicles'};
 const fail=(r,e)=>r.status(e.code||500).json({error:e.msg||'Request failed'});
