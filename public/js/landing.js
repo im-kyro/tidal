@@ -1,0 +1,91 @@
+// Front page, server discovery, status page.
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let timers=[];const later=(f,ms)=>{const t=setTimeout(f,ms);timers.push(t);return t};const clearTimers=()=>{timers.forEach(clearTimeout);timers=[]};
+
+// layered sea that drifts under the hero
+function waves(cv){const x=cv.getContext('2d');let w,h,t=0,raf;const fit=()=>{const r=devicePixelRatio||1;w=cv.clientWidth;h=cv.clientHeight;cv.width=w*r;cv.height=h*r;x.setTransform(r,0,0,r,0,0)};fit();addEventListener('resize',fit);
+ const L=[[.38,'rgba(108,182,236,.06)',38,.0016,0],[.52,'rgba(108,182,236,.09)',30,.0022,2],[.68,'rgba(79,159,220,.13)',22,.003,4],[.82,'rgba(79,159,220,.2)',14,.004,1]];
+ const draw=()=>{if(!cv.isConnected)return cancelAnimationFrame(raf);x.clearRect(0,0,w,h);for(const[y,c,a,f,p]of L){x.beginPath();x.moveTo(0,h);for(let i=0;i<=w;i+=8)x.lineTo(i,h*y+Math.sin(i*f+t*(.6+p*.1)+p)*a+Math.sin(i*f*2.3+t*.7)*a*.3);x.lineTo(w,h);x.closePath();x.fillStyle=c;x.fill()}t+=.012;if(!reduce)raf=requestAnimationFrame(draw)};draw()}
+function countUp(el){const n=+el.dataset.n;if(reduce||!n){el.textContent=num(n);return}const t0=performance.now(),d=1400;const s=now=>{const k=Math.min((now-t0)/d,1),e=1-Math.pow(1-k,3);el.textContent=num(Math.round(n*e));if(k<1)requestAnimationFrame(s)};requestAnimationFrame(s)}
+
+async function landing(){clearTimers();const P0=pre();let tag='The next era of staff management.';try{tag=(await api('/api/files/tagline')).text.split('\n')[0]}catch{}
+ const cta=P0?`<a class="btn p lg" href="${esc(CFG.invite||'#')}">${discord()} Join the Discord</a><a class="btn ghost lg" href="/?discover">Browse servers</a>`
+  :ME?`<a class="btn p lg" href="/?servers">Open dashboard ${ic('arrow')}</a><a class="btn ghost lg" href="/?discover">Discover servers</a>`:`<a class="btn p lg" href="${loginUrl()}">${discord()} Get started free</a><a class="btn ghost lg" href="/?discover">Discover servers</a>`;
+ app.innerHTML=nav('home')+`
+ <section class="hero"><canvas id="sea"></canvas><div class="in"><div>
+  <span class="eyebrow"><span class="pill ac">${P0?'Soon':'New'}</span>${P0?'Opening January 1st, 2027':wrapOpen()?`Wrapped ${yy()} is out for every server`:'Server discovery is live'}</span>
+  <h1>Keep your ER:LC staff <s>in sync</s>, <span>shift to shift.</span></h1>
+  <p class="lead">${esc(tag)} Log punishments, track shifts, run commands and get your server found, from one panel your whole team can use.</p>
+  <div class="cta">${cta}</div>${P0?'<div class="cdown" id="cd"></div>':''}</div>
+  <div class="mock" aria-hidden="true"><div class="bar">${sicon({name:'Liberty Bay RP'},'xs')}Liberty Bay RP ${ic('chevd',14)}<span class="dot on"></span><span class="mu sm" style="font-weight:600">On shift</span></div>
+   <div class="cols"><div><h5>Create new log</h5><div class="inp" id="mu"></div><div class="types" id="mt"><span>Warn</span><span>Kick</span><span>Ban</span><span>Note</span></div><div class="inp" id="mr" style="height:44px;align-items:flex-start;padding-top:6px"></div><div class="go" id="mg">Submit</div>
+    <div class="shiftc"><span class="mu">This shift</span><b id="ms">00:42:13</b></div></div>
+   <div><h5>Punishment logs</h5><div class="lg" id="ml"></div></div></div></div>
+ </div></section>
+ <div class="tick"><span class="lab"><span class="dot on"></span>LIVE</span><div class="tr" id="tk"></div></div>
+ <section class="lsec"><div class="nums" id="st">${['Servers on Tidal','Staff signed up','Players in game now','Moderations logged'].map(l=>`<div><b data-n="0">0</b><span>${l}</span></div>`).join('')}</div></section>
+ <section class="lsec"><header><span class="kick">// what you get</span><h2>Built around how ER:LC staff teams actually work.</h2><p>No setup wizard with twenty steps. Add your server, paste your ER:LC key, invite your team with a code.</p></header>
+  <div class="bento">
+   <div class="bx c4"><h3>Shifts that count themselves</h3><p>Hit Start Shift, play, hit End. Tidal keeps the hours and builds the leaderboard for you.</p><div class="vis" style="display:flex;gap:40px;align-items:flex-end;flex-wrap:wrap"><div><span class="mu sm">Current shift</span><div class="tmr" id="bt">01:12:08</div></div><div style="flex:1;min-width:220px"><div class="wk">${[40,62,30,80,55,96,70].map((v,i)=>`<i class="${i===5?'t':''}" style="height:${v}%"></i>`).join('')}</div><div class="wk-l">${['M','T','W','T','F','S','S'].map(d=>`<span>${d}</span>`).join('')}</div></div></div></div>
+   <div class="bx c2"><h3>Get found</h3><p>List your server in Discover with tags, a blurb and your join code.</p><div class="vis fan">${[['#3ecf8e','Harbor County'],['#6cb6ec','Liberty Bay RP'],['#ef8a3e','Ridgeway Sheriffs']].map(([c,n],i)=>`<div class="fc" style="left:${i*34}px;top:${i*6}px;z-index:${i}"><i style="background:${c}33">${waveSvg(c,.35)}</i><b>${n}</b><small>${[21,34,12][i]} in game</small></div>`).join('')}</div></div>
+   <div class="bx c2"><h3>Wrapped, every December</h3><p>Your team's year in moderation, told one slide at a time.</p><div class="vis"><div class="wrmini"><small>YOUR SERVER IN ${new Date().getFullYear()}</small><b>1,284</b><span style="opacity:.75">actions logged by 19 staff</span></div></div></div>
+   <div class="bx c2"><h3>Talk to us in one tap</h3><p>The chat button reaches a real Tidal staff member.</p><div class="vis cmini"><div class="bub me">Our join requests stopped showing up?</div><div class="bub them"><span class="by">Tidal staff</span>Looking now. Can you send your server ID?</div></div></div>
+   <div class="bx c2"><h3>Status you can check</h3><p>Every system, every hour, in public.</p><div class="vis"><div class="upm">${Array.from({length:24},(_,i)=>`<i class="${i===9?'y':''}"></i>`).join('')}</div><div class="bl" style="margin-top:6px"><span>24h ago</span><span>Now</span></div></div></div>
+  </div></section>
+ <section class="lsec" id="dsec"><header><span class="kick">// discover</span><h2>Servers worth joining tonight.</h2><p>Communities that run on Tidal and chose to be listed.</p></header><div class="disc-row" id="dr"></div><div style="margin-top:18px"><a class="btn ghost" href="/?discover">Browse every server ${ic('arrow')}</a></div></section>
+ <section class="lsec"><header><span class="kick">// questions</span><h2>Things people ask us.</h2></header>
+  ${[['Is Tidal free?','Yes. Every core feature is free. Premium is $3.99 a month per server and adds extras like a custom join code and a featured spot in Discover.'],
+     ['What do you do with my ER:LC server key?','It is stored encrypted and only used to talk to the ER:LC API (erlc.gg) for your own server: reading players and logs, and sending the commands your staff run.'],
+     ['Who can see our moderation logs?','Your server\'s staff. The public ticker on this page only shows half-hidden player names, never reasons.'],
+     ['How do I get listed in Discover?','Open your server dashboard, go to Server Directory, switch on "List my server", and write a short description. It shows up straight away.'],
+     ['What is Wrapped?','On December 1st every year, each server and staff member gets a recap of their year: actions, busiest month, top staff, shift hours. It stays up until early January.']]
+    .map(([q,a])=>`<details class="fq"><summary>${q}${ic('plus',18)}</summary><p>${a}</p></details>`).join('')}</section>
+ <section class="endcta"><div>${waveSvg('#6cb6ec',.15).replace('<svg','<svg class="wv"')}<h2>${P0?'Be there when the tide comes in.':'Your staff team, finally on the same page.'}</h2><div class="cta" style="display:flex;gap:10px;position:relative">${cta}</div></div></section>`+foot();
+ wire();waves($('#sea'));if(P0)countdown();mockLoop();shiftTick();
+ api('/api/stats').then(s=>{$$('#st b').forEach((b,i)=>{b.dataset.n=[s.servers,s.people,s.players,s.moderations][i]});const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){$$('#st b').forEach(countUp);io.disconnect()}}));io.observe($('#st'))}).catch(()=>{});
+ api('/api/feed').then(f=>{const it=f.length?f.map(x=>`<span class="ti"><img src="${esc(x.targetAv||'')}" alt="" onerror="this.removeAttribute('src')"><b>${esc(x.target)}</b><span class="pill t-${esc(x.type)}">${esc(x.type)}</span><small>on ${esc(x.server)} · ${ago(x.at)}</small></span>`)
+  :['Shifts tracked to the second','Kicks and bans sent straight to the game','Join codes for your whole staff team','Server discovery is open','Wrapped every December 1st'].map(t=>`<span class="ti">${ic('wave',15)}${t}</span>`);
+  $('#tk').innerHTML=it.join('')+it.join('')}).catch(()=>{});
+ api('/api/discover').then(d=>{const L=d.servers.slice(0,3);if(!L.length)return $('#dsec').remove();$('#dr').innerHTML=L.map(dcard).join('');wireDc($('#dr'))}).catch(()=>$('#dsec').remove())}
+function countdown(){const el=$('#cd');if(!el)return;const t=()=>{if(!el.isConnected)return;let d=Math.max(0,LAUNCH-Date.now());if(!d)return location.reload();
+ el.innerHTML='<span>Launching in</span>'+[[864e5,'d'],[36e5,'h'],[6e4,'m'],[1e3,'s']].map(([u,l])=>{const n=Math.floor(d/u);d-=n*u;return`<b>${String(n).padStart(2,'0')}<small>${l}</small></b>`}).join('');later(t,1000)};t()}
+function shiftTick(){let s=42*60+13,b=72*60+8;const t=()=>{const a=$('#ms'),c=$('#bt');if(!a)return;s++;b++;a.textContent=clock(s*1e3);if(c)c.textContent=clock(b*1e3);later(t,1000)};later(t,1000)}
+// the hero mock types a case, submits it, and the log fills up
+function mockLoop(){const C=[['Rook_Avenue',1,'Failure to RP after crash'],['quietcarbon',0,'Spamming radio'],['M4pleSyrupGuy',2,'Mass RDM at the bank'],['OfficerDanver',3,'Good scene, consider for FTO'],['tuesdaywaffle',0,'Cop baiting'],['Bl0ckyHarbor',1,'NITRP']],T=['warn','kick','ban','note'],K=['Warn','Kick','Ban','Note'],col=['#f0b541','#ef8a3e','#f2555a','#6cb6ec'];
+ let i=0;const log=$('#ml');log.innerHTML=[['Hx_Delta',0,'Speeding in spawn'],['corvette_ken',1,'VDM']].map(([n,k,r])=>row(n,k,r,'2m ago')).join('');
+ function row(n,k,r,w='just now'){return`<div class="lr"><i style="background:${col[k]}33"></i><div><b>${n.slice(0,Math.ceil(n.length/2))}${'*'.repeat(Math.floor(n.length/2))}</b><small>${r} · ${w}</small></div><span class="pill t-${T[k]}">${K[k]}</span></div>`}
+ const step=()=>{const u=$('#mu');if(!u)return;const[n,k,r]=C[i++%C.length];let j=0;u.classList.add('f');$('#mr').textContent='';$$('#mt span').forEach(s=>s.classList.remove('on'));
+  const typeN=()=>{if(!$('#mu'))return;u.innerHTML=esc(n.slice(0,++j))+'<span class="caret"></span>';if(j<n.length)later(typeN,70);else later(pick,450)};
+  const pick=()=>{if(!$('#mt'))return;u.classList.remove('f');u.textContent=n;$$('#mt span')[k].classList.add('on');j=0;later(typeR,350)};
+  const typeR=()=>{const m=$('#mr');if(!m)return;m.innerHTML=esc(r.slice(0,++j))+'<span class="caret"></span>';if(j<r.length)later(typeR,38);else later(sub,500)};
+  const sub=()=>{const g=$('#mg');if(!g)return;g.classList.add('pr');later(()=>{g.classList.remove('pr');log.insertAdjacentHTML('afterbegin',row(n,k,r));while(log.children.length>5)log.lastChild.remove();u.textContent='';$('#mr').textContent='';later(step,1600)},180)};typeN()};
+ if(reduce){C.slice(0,3).forEach(([n,k,r])=>log.insertAdjacentHTML('afterbegin',row(n,k,r)));return}later(step,900)}
+
+// ---------- discover
+const dcard=s=>{const pct=s.max?Math.round(s.players/s.max*100):0;return`<article class="dc"><div class="bn" style="background:${esc(s.color)}26">${waveSvg(esc(s.color),.3)}</div><div class="bd">${sicon(s,'si')}
+ <h3>${esc(s.name)}${s.premium?`<span title="Featured">${ic('crown',15)}</span>`:''}</h3><p>${esc(s.desc||'No description yet.')}</p>
+ <div class="tg2">${s.tags.map(t=>`<span class="pill">${esc(t)}</span>`).join('')}</div>
+ <div class="st"><span>${s.players!=null?`<b>${s.players}</b>/${s.max} in game`:'Offline'}</span><span>${s.onShift?`<span class="dot on" style="margin-right:6px"></span>${s.onShift} staff on shift`:`${s.staff} staff`}</span></div>${s.players!=null?`<div class="meter"><i style="width:${pct}%"></i></div>`:''}</div>
+ <footer>${s.joinKey?`<button class="btn p xs" data-k="${esc(s.joinKey)}">${ic('copy',14)} Code ${esc(s.joinKey)}</button>`:''}${s.invite?`<a class="btn ghost xs" href="${esc(s.invite)}" target="_blank" rel="noopener">${discord(14)} Discord</a>`:''}${!s.joinKey&&!s.invite?'<span class="mu sm">No join info yet</span>':''}</footer></article>`};
+const wireDc=el=>el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{navigator.clipboard.writeText(b.dataset.k).then(()=>toast('Join code copied. Paste it in ER:LC → Private servers.'))});
+async function discover(){page('discover',`<div class="ph"><div><h1 class="ttl">Discover servers</h1><p class="sub">ER:LC communities running on Tidal. Find one, copy the code, hop in.</p></div><span class="sp"></span>${ME?`<a class="btn ghost" href="/?servers">${ic('plus',15)} List your server</a>`:''}</div>
+ <div class="dtools"><div class="srch">${ic('search')}<input id="dq" placeholder="Search by name or description"></div><select id="ds"><option value="players">Most players</option><option value="new">Newest</option><option value="name">A to Z</option></select></div><div class="tags" id="dt"></div><div id="dl"><p class="mu">Loading…</p></div>`);
+ let tag='',deb;const load=async()=>{let d;try{d=await api(`/api/discover?q=${encodeURIComponent($('#dq').value)}&sort=${$('#ds').value}&tag=${encodeURIComponent(tag)}`)}catch(e){return $('#dl').innerHTML=`<p class="err">${esc(e.message)}</p>`}
+  $('#dt').innerHTML=['',...d.tags].map(t=>`<button class="chip ${t===tag?'on':''}" data-t="${esc(t)}">${t?esc(t):'All'}</button>`).join('');$$('#dt .chip').forEach(c=>c.onclick=()=>{tag=c.dataset.t;load()});
+  const F=d.servers.filter(s=>s.premium),R=d.servers;
+  $('#dl').innerHTML=R.length?`${F.length&&!tag&&!$('#dq').value?`<h3 style="font-size:14px;margin-bottom:12px;display:flex;gap:7px;align-items:center">${ic('crown',15)} Featured</h3><div class="grid" style="margin-bottom:34px">${F.slice(0,3).map(dcard).join('')}</div><h3 style="font-size:14px;margin-bottom:12px">All servers</h3>`:''}<div class="grid">${R.map(dcard).join('')}</div>`
+   :`<div class="card none" style="padding:56px 20px">${ic('compass',26)}<h3 style="margin:12px 0 4px">${tag||$('#dq').value?'Nothing matches that':'No servers listed yet'}</h3><p class="mu">${tag||$('#dq').value?'Try a different tag or search.':'Server admins can list theirs from their dashboard under Server Directory.'}</p></div>`;wireDc($('#dl'))};
+ $('#dq').oninput=()=>{clearTimeout(deb);deb=setTimeout(load,250)};$('#ds').onchange=load;load()}
+
+// ---------- status
+async function status(){page('status',`<div class="ph"><div><h1 class="ttl" style="font-size:36px">Is Tidal <span style="color:var(--ac)">up?</span></h1><p class="sub">Live status of every system, plus incidents and maintenance.</p></div></div><div id="sp"><p class="mu">Loading…</p></div>`);let s;try{s=await api('/api/status')}catch(e){return $('#sp').innerHTML=`<p class="err">${esc(e.message)}</p>`}
+ const t0=performance.now();await api('/api/ping').catch(()=>{});const lat=Math.round(performance.now()-t0);let R=30;
+ const draw=()=>{const c=s.components,down=c.filter(x=>x.ok===false).length,m=s.maintenance,cls=m?'warn':down>=2?'bad':down?'warn':'ok',txt=m?'Under maintenance':down>=2?'Major outage':down?'Partial outage':'All systems operational';
+  const ups=c.map(x=>x['up'+R]).filter(x=>x!=null),avg=ups.length?(ups.reduce((a,b)=>a+b,0)/ups.length).toFixed(2)+'%':'—',tr=c.filter(x=>x.ok!==null);
+  const days=[...Array(14)].map((_,i)=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-i);return d});
+  $('#sp').innerHTML=`<div class="sbox ${cls}"><div style="display:flex;align-items:center"><span class="dot"></span><div><small>Current status</small><h2>${txt}</h2>${m?`<small>${esc(m.message)}</small>`:''}</div></div><div style="text-align:right"><small>Last check</small>${s.checkedAt?new Date(s.checkedAt).toLocaleString():'—'}</div></div>
+  <div style="display:flex;justify-content:flex-end;margin-bottom:10px"><div class="seg">${[7,30,90].map(d=>`<button class="${d===R?'on':''}" data-d="${d}">${d} days</button>`).join('')}</div></div>
+  <div class="tiles"><div><span>Overall uptime</span><b>${avg}</b><em>Last ${R} days</em></div><div><span>Systems online</span><b>${tr.filter(x=>x.ok).length} / ${tr.length}</b><em>Checked every few minutes</em></div><div><span>Servers connected</span><b>${s.servers}</b><em>Active on Tidal</em></div><div><span>Your latency</span><b>${lat} ms</b><em>Browser to API</em></div></div>
+  <h2 style="font-size:20px">Systems</h2><p class="sub">Each bar is one hour. Hover for details.</p><div class="sg">${c.map(x=>`<div class="card"><div class="cn"><b>${esc(x.name)}</b>${x.ok===true?'<span class="pill ok"><span class="dot on" style="box-shadow:none"></span>Online</span>':x.ok===false?'<span class="pill bad">Down</span>':'<span class="pill">Not configured</span>'}</div><div class="mu sm" style="margin-top:2px">${x.ms?x.ms+' ms':''} ${esc(x.note||'')} ${x['up'+R]!=null?' · '+x['up'+R]+'% over '+R+' days':''}</div><div class="bars">${x.bars.map((b,i)=>`<i class="${b==null?'':b>=.99?'g':b>=.5?'y':'r'}" title="${24-i}h ago: ${b==null?'no data':Math.round(b*100)+'% up'}"></i>`).join('')}</div><div class="bl"><span>24h ago</span><span>Now</span></div></div>`).join('')}</div>
+  <h2 style="font-size:20px">Past incidents</h2><p class="sub">The last 14 days.</p><div class="card" style="padding:0;margin-top:16px">${days.map(d=>{const e=new Date(d);e.setDate(e.getDate()+1);const L=s.incidents.filter(i=>i.start>=d&&i.start<e);return`<div class="inc"><b>${d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})}</b><div>${L.map(i=>`<div class="ev"><b>${esc(i.title)}</b> <span class="pill ${i.type==='maintenance'?'ac':'bad'}">${i.type==='maintenance'?'Maintenance':'Incident'}</span><small>${esc(i.body)}</small><small>${new Date(i.start).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})} – ${i.end?new Date(i.end).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'ongoing'}</small></div>`).join('')||'<span class="mu">No incidents reported.</span>'}</div></div>`}).join('')}</div>`;
+  $$('[data-d]').forEach(b=>b.onclick=()=>{R=+b.dataset.d;draw()})};draw()}
