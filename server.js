@@ -199,6 +199,7 @@ app.post('/api/servers/:id/erlc-command',need,mine,async(q,r)=>{const c=String(q
 app.post('/api/bot/erlc',async(q,r)=>{if(!E.BOT_API_KEY||q.get('x-bot-key')!==E.BOT_API_KEY)return r.status(401).json({error:'Bad bot key'});
  const s=db.servers[q.body.guild],c=String(q.body.command||'').slice(0,200);if(!s||s.banned)return r.json({error:'This server is not set up on Tidal.'});
  try{if(c){await erlc(s,'/command',{method:'POST',body:JSON.stringify({command:c})});return r.json({ok:true})}
+  if(q.body.logs)return r.json({Logs:await erlc(s,'/commandlogs')});
   r.json({Players:await erlc(s,'/players'),Queue:await erlc(s,'/queue')})}catch(e){r.json({error:e.msg||'ER:LC request failed'})}});
 // authorization link so the owner can let our public app run commands
 app.get('/api/servers/:id/authorize',need,mine,withRole,sadm,(q,r)=>{const sid=dec(q.srv.keyEnc).split('-')[1];
