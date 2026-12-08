@@ -89,7 +89,7 @@ const OPENAPI=/^\/api\/(me|status|files|alerts|stats|feed|ping|support|discover)
 app.use((q,r,n)=>{if(db.maint.on&&q.path.startsWith('/api/')&&!OPENAPI.test(q.path)&&!isAdmin(q.user))return r.status(503).json({error:'Tidal is under maintenance',maintenance:true});n()});
 const need=(q,r,n)=>q.user?n():r.status(401).json({error:'Sign in required'});
 const adm=(q,r,n)=>isAdmin(q.user)?n():r.status(403).json({error:'Admins only'});
-const cookieOpts='Path=/; HttpOnly; SameSite=Lax; Max-Age=604800'+(BASE.startsWith('https')?'; Secure':'');
+const cookieOpts='Path=/; HttpOnly; SameSite=Lax; Max-Age=315360000'+(BASE.startsWith('https')?'; Secure':'');
 // ---- Discord OAuth
 app.get('/auth/login',(q,r)=>{const st=crypto.randomBytes(12).toString('hex');
  r.append('Set-Cookie',`tst=${sign(st)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=600`+(BASE.startsWith('https')?'; Secure':''));
@@ -104,7 +104,7 @@ app.get('/auth/callback',async(q,r)=>{try{
  const gs=await(await fetch('https://discord.com/api/users/@me/guilds',{headers:H})).json();
  const manage=(Array.isArray(gs)?gs:[]).filter(g=>g.owner||(BigInt(g.permissions)&0x20n)).map(g=>({id:g.id,name:g.name,icon:g.icon}));
  const old=db.users[me.id]||{};db.users[me.id]={...old,id:me.id,username:me.global_name||me.username,avatar:me.avatar,guilds:manage,joined:old.joined||Date.now()};save();
- r.append('Set-Cookie',`tid=${encodeURIComponent(sign(me.id+':'+(Date.now()+6048e5)))}; ${cookieOpts}`);
+ r.append('Set-Cookie',`tid=${encodeURIComponent(sign(me.id+':'+(Date.now()+31536e7)))}; ${cookieOpts}`);
  r.redirect(decodeURIComponent(c.tnext||'/'))}catch(e){r.status(500).send('Login error')}});
 app.get('/auth/logout',(q,r)=>{r.append('Set-Cookie','tid=; Path=/; Max-Age=0');r.redirect('/')});
 // ---- public
@@ -188,23 +188,34 @@ const EL=(E.ERLC_API_BASE||'https://api.erlc.gg/v1/server').replace(/\/$/,'');
 const erlc=async(s,p,o={})=>{const key=dec(s.keyEnc);if(!key)throw{code:400,msg:'No ER:LC server key set. A server admin can add one in Admin settings.'};
  const x=await fetch(EL+p,{...o,headers:{'server-key':key,'Content-Type':'application/json'},signal:AbortSignal.timeout(8000)});const j=await x.json().catch(()=>({}));
  if(!x.ok)throw{code:x.status,msg:j.message||'ER:LC API error '+x.status};return j};
+const isMass=c=>{const p=String(c).toLowerCase().trim().split(/\s+/);return[':kick',':ban'].includes(p[0])&&(p[1]||'').split(',').some(t=>t==='all'||t==='others')};
 const PATHS={info:'',players:'/players',queue:'/queue',staff:'/staff',joinlogs:'/joinlogs',killlogs:'/killlogs',commandlogs:'/commandlogs',modcalls:'/modcalls',bans:'/bans',vehicles:'/vehicles'};
 const fail=(r,e)=>r.status(e.code||500).json({error:e.msg||'Request failed'});
 app.get('/api/servers/:id/erlc/:what',need,mine,async(q,r)=>{const p=PATHS[q.params.what];if(p===undefined)return r.status(404).json({error:'Unknown'});try{r.json(await erlc(q.srv,p))}catch(e){fail(r,e)}});
 app.post('/api/servers/:id/erlc-command',need,mine,async(q,r)=>{const c=String(q.body.command||'').slice(0,200);if(!c.startsWith(':'))return r.status(400).json({error:'Commands start with :'});
+ if(isMass(c)&&q.user.id!==q.srv.ownerId)return r.status(403).json({error:'Only the server owner can kick or ban all/others'});
  try{await erlc(q.srv,'/command',{method:'POST',body:JSON.stringify({command:c})});q.srv.cases.push({id:crypto.randomUUID(),type:'command',target:'',reason:c,by:q.user.username,byId:q.user.id,at:Date.now()});save();r.json({ok:true})}catch(e){fail(r,e)}});
 app.get('/api/servers/:id/cases',need,mine,async(q,r)=>{const L=q.srv.cases.filter(c=>c.type!=='command').slice(-200).reverse(),av=await avatars(L.slice(0,60).map(c=>c.targetId));
  r.json(L.map(c=>({...c,targetAv:av[c.targetId]||null})))});
 app.get('/api/roblox/:name',need,async(q,r)=>{const u=await rbUser(String(q.params.name).slice(0,20));if(!u)return r.status(404).json({error:'Roblox user not found'});const a=await avatars([u.id]);r.json({...u,avatar:a[u.id]})});
 // shifts
-const shiftOut=s=>{const now=Date.now();return Object.entries(s.shifts).map(([id,x])=>({id,username:(db.users[id]||{}).username||id,on:!!x.start,start:x.start||null,total:(x.total||0)+(x.start?now-x.start:0),count:(x.log||[]).length+(x.start?1:0)})).sort((a,b)=>b.total-a.total)};
+const shiftOut=s=>{const now=Date.now();return Object.entries(s.shifts).map(([id,x])=>({id,username:(db.users[id]||{}).username||id,on:!!x.start,start:x.start||null,total:(x.total||0)+(x.acc||0)+(x.start?now-x.start:0),count:(x.log||[]).length+(x.start?1:0)})).sort((a,b)=>b.total-a.total)};
 app.get('/api/servers/:id/shifts',need,mine,(q,r)=>r.json({me:q.srv.shifts[q.user.id]||{start:null,total:0},board:shiftOut(q.srv)}));
-app.post('/api/servers/:id/shift',need,mine,(q,r)=>{const s=q.srv,x=s.shifts[q.user.id]=s.shifts[q.user.id]||{start:null,total:0,log:[]},now=Date.now();
- if(q.body.action==='start'){if(!x.start)x.start=now}else if(x.start){x.total=(x.total||0)+now-x.start;x.log=(x.log||[]).concat({start:x.start,end:now}).slice(-500);x.start=null}
- save();r.json({me:x,board:shiftOut(s)})});
+const doShift=(s,uid,action)=>{const x=s.shifts[uid]=s.shifts[uid]||{start:null,total:0,log:[]},now=Date.now(),run=(x.acc||0)+(x.start?now-x.start:0);
+ if(action==='start'){if(x.start)return'You are already on shift.';x.start=now;x.paused=false;return run?'Shift resumed.':'Shift started.'}
+ if(action==='pause'){if(!x.start)return'You are not on an active shift.';x.acc=run;x.start=null;x.paused=true;return'Shift paused.'}
+ if(!x.start&&!x.paused)return'You are not on shift.';x.total=(x.total||0)+run;x.log=(x.log||[]).concat({start:now-run,end:now}).slice(-500);x.start=null;x.acc=0;x.paused=false;return'Shift ended.'};
+app.post('/api/servers/:id/shift',need,mine,(q,r)=>{const s=q.srv;doShift(s,q.user.id,q.body.action==='start'?'start':'stop');save();r.json({me:s.shifts[q.user.id],board:shiftOut(s)})});
+// ---- Discord bot
+app.post('/api/bot/shift',(q,r)=>{if(!E.BOT_API_KEY||q.get('x-bot-key')!==E.BOT_API_KEY)return r.status(401).json({error:'Bad bot key'});
+ const{guild,user,action}=q.body,s=db.servers[guild];if(!s||s.banned)return r.json({error:'This server is not set up on Tidal.'});
+ if(action==='board')return r.json({board:shiftOut(s)});
+ if(!['start','pause','stop'].includes(action)||!/^\d{15,21}$/.test(user))return r.status(400).json({error:'Bad request'});
+ const message=doShift(s,user,action);save();r.json({message})});
 app.post('/api/servers/:id/cases',need,mine,async(q,r)=>{const{type,target,reason}=q.body;
  if(!['warn','kick','ban','note'].includes(type)||!String(target||'').trim())return r.status(400).json({error:'Type and Roblox username required'});
  if(q.srv.settings.requireReason&&!String(reason||'').trim())return r.status(400).json({error:'A reason is required'});
+ if(/[\s,]/.test(String(target).trim())||/^(all|others)$/i.test(String(target).trim()))return r.status(400).json({error:'Enter one Roblox username'});
  const rb=await rbUser(String(target).trim());
  const c={id:crypto.randomUUID(),type,target:(rb?rb.name:String(target).trim()).slice(0,40),targetId:rb?rb.id:null,reason:String(reason||'').slice(0,300),by:q.user.username,byId:q.user.id,staffRbx:q.user.roblox?q.user.roblox.id:null,at:Date.now()};
  if(type==='kick'||type==='ban'){try{await erlc(q.srv,'/command',{method:'POST',body:JSON.stringify({command:`:${type} ${c.target}`})})}catch(e){return fail(r,e)}}
