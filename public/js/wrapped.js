@@ -1,0 +1,29 @@
+// Wrapped: story-style yearly recap, for a server (?wrapped&s=id) or for you (?wrapped).
+const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const hr=h=>h==null?'—':(h%12||12)+(h<12?' AM':' PM');
+const BG=['#0b2236','#0f3a33','#3a1d14','#1d1838','#0e2c45','#2c1530','#12313a','#0b2236'];
+async function wrapped(){const sid=P.get('s');let d;
+ app.innerHTML=`<div class="wr"><div class="wst" style="background:${BG[0]}"><div class="wsl"><div class="k">TIDAL WRAPPED</div><h2>Rolling up your year…</h2></div></div></div>`;
+ try{d=await api(sid?`/api/servers/${sid}/wrapped`:'/api/wrapped')}catch(e){return app.innerHTML=nav('wrapped')+`<div class="gate">${ic('gift',30)}<h1 style="margin-top:12px">Wrapped isn't open</h1><p class="sub">${esc(e.message)}</p><a class="btn ghost" href="/?servers">Back to dashboard</a></div>`,wire()}
+ const you=d.kind==='you',Y=d.year,tot=d.total,T=d.types,max=Math.max(...d.months,1);
+ const S=[];
+ S.push(`<div class="k">TIDAL WRAPPED ${Y}</div><h2>${you?`${esc(d.name)},<br>this was your year on Tidal.`:`${esc(d.name)}.<br>Here's your ${Y}.`}</h2><p>${you?`${d.servers} server${d.servers===1?'':'s'}, one panel, a lot of tickets.`:`${d.staff} staff kept this server running. Let's see how.`} Tap to continue.</p>`);
+ if(!tot){S.push(`<div class="k">THE NUMBERS</div><h2>A quiet year.</h2><p>No punishments logged in ${Y}. Either the players were angels, or the logs live somewhere else. Next year, log it on Tidal.</p>`)}
+ else{S.push(`<div class="k">THE NUMBERS</div><p style="margin:0">${you?'You logged':'Your staff logged'}</p><div class="big" data-n="${tot}">0</div><h2 style="font-size:28px">actions this year.</h2><p>That's <b>${num(d.players)}</b> different players who heard from ${you?'you':'your team'}.${d.commands?` Plus <b>${num(d.commands)}</b> commands run in game.`:''}</p>`);
+  S.push(`<div class="k">THE BREAKDOWN</div><h2>How it went down.</h2><div class="tb">${[['Warns',T.warn],['Kicks',T.kick],['Bans',T.ban],['Notes',T.note]].map(([l,v],i)=>`<div><span>${l}</span><i style="width:${Math.max(2,v/tot*100)}%;animation-delay:${i*.12}s"></i><span style="text-align:right">${v}</span></div>`).join('')}</div><p>${T.ban>T.warn?'More bans than warnings. Strict, but fair?':T.warn>=T.kick+T.ban?'Warnings first, always. Players got a fair shot.':'A healthy mix of every tool in the box.'}</p>`);
+  S.push(`<div class="k">THE BUSY SEASON</div><h2>${MONTHS[d.busiestMonth]} was ${you?'your':'the'} busiest month.</h2><div class="mo">${d.months.map((v,i)=>`<i class="${i===d.busiestMonth?'t':''}" style="height:${Math.max(3,v/max*100)}%;animation-delay:${i*.05}s"></i>`).join('')}</div><div class="mol">${MONTHS.map(m=>`<span>${m[0]}</span>`).join('')}</div><p>Most action landed on <b>${DAYS[d.busiestDay]}s</b>, usually around <b>${hr(d.busiestHour)}</b>.</p>`)}
+ if(d.shiftMs>0)S.push(`<div class="k">ON THE CLOCK</div><div class="big" style="font-size:80px">${Math.round(d.shiftMs/36e5)}<span style="font-size:40px">h</span></div><h2 style="font-size:28px">on shift, across ${d.shiftCount} shift${d.shiftCount===1?'':'s'}.</h2><p>The longest one ran <b>${dur(d.longestShift)}</b>. Somebody get that person a coffee.</p>`);
+ if(tot&&!you&&d.topStaff.length)S.push(`<div class="k">THE TEAM</div><h2>Your top staff.</h2><div class="rk">${d.topStaff.map((x,i)=>`<div><span>${i+1}</span>${esc(x.name)}<em>${num(x.n)}</em></div>`).join('')}</div>${d.topTarget?`<p>Most familiar face: <b>${esc(d.topTarget.name)}</b>, with ${d.topTarget.n} entries.</p>`:''}`);
+ if(tot&&you)S.push(`<div class="k">YOUR HOME BASE</div><h2>Most of your work happened in ${esc(d.topServer||'one server')}.</h2>${d.topTarget?`<p>The player you met most: <b>${esc(d.topTarget.name)}</b>, ${d.topTarget.n} times. They know your name by now.</p>`:''}`);
+ S.push(`<div class="k">${you?'YOUR':'YOUR SERVER\'S'} STAFF STYLE</div><h2 style="font-size:52px">${esc(d.persona[0])}.</h2><p>${esc(d.persona[1])}</p>`);
+ S.push(`<div class="k">THAT'S A WRAP</div><h2>${you?esc(d.name):esc(d.name)}, ${Y}.</h2><div class="sum"><b style="font-size:15px">${esc(d.persona[0])}</b><div class="g"><div><small>Actions</small><b>${num(tot)}</b></div><div><small>Players</small><b>${num(d.players)}</b></div><div><small>Busiest month</small><b>${d.busiestMonth!=null?MONTHS[d.busiestMonth]:'—'}</b></div><div><small>On shift</small><b>${Math.round(d.shiftMs/36e5)}h</b></div></div></div>
+  <div class="acts"><button class="btn" id="wr0">Watch again</button><a class="btn ghost" href="${sid?'/?servers':'/?servers'}">Done</a></div>`);
+ let i=0,tm=null;const DUR=6500;
+ const show=()=>{const st=$('.wst');st.style.background=BG[i%BG.length];
+  st.innerHTML=`<div class="pg">${S.map((_,k)=>`<i class="${k<i?'d':k===i?'c':''}"><b style="animation-duration:${DUR}ms"></b></i>`).join('')}</div><div class="top2"><img src="/logo.png" alt="">${esc(d.name)} · ${Y}<button id="wx" aria-label="Close">${ic('x',20)}</button></div>
+  <div class="wtap"><button id="wp" aria-label="Previous"></button><button id="wn" aria-label="Next"></button></div><div class="wsl">${S[i]}<svg class="wave" viewBox="0 0 400 120" preserveAspectRatio="none"><path d="M0 60C80 30 140 90 220 60S340 30 400 50V120H0Z" fill="#fff" opacity=".08"/><path d="M0 85C90 65 150 105 240 85S350 70 400 80V120H0Z" fill="#fff" opacity=".1"/></svg></div>`;
+  $('#wx').onclick=()=>history.length>1?history.back():go('/?servers');$('#wp').onclick=()=>nav2(-1);$('#wn').onclick=()=>nav2(1);
+  const r=$('#wr0');if(r)r.onclick=()=>{i=0;show()};const b=$('.wsl .big[data-n]');if(b)countUp(b);
+  clearTimeout(tm);if(i<S.length-1)tm=setTimeout(()=>nav2(1),DUR)};
+ const nav2=k=>{const n=i+k;if(n<0||n>=S.length)return;i=n;show()};
+ document.onkeydown=e=>{if(!$('.wst'))return;if(e.key==='ArrowRight'||e.key===' ')nav2(1);if(e.key==='ArrowLeft')nav2(-1);if(e.key==='Escape')$('#wx').click()};show()}
