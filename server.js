@@ -185,8 +185,9 @@ app.delete('/api/servers/:id/members/:uid',need,mine,withRole,sadm,(q,r)=>{const
 // ---- ER:LC (server key stays on the server)
 // ER:LC's API moved from api.policeroleplay.community to api.erlc.gg (same v1 paths, same server-key header)
 const EL=(E.ERLC_API_BASE||'https://api.erlc.gg/v1/server').replace(/\/$/,'');
+const GKEY=E.ERLC_GLOBAL_KEY?{Authorization:E.ERLC_GLOBAL_KEY}:{};
 const erlc=async(s,p,o={})=>{const key=dec(s.keyEnc);if(!key)throw{code:400,msg:'No ER:LC server key set. A server admin can add one in Admin settings.'};
- const x=await fetch(EL+p,{...o,headers:{'server-key':key,'Content-Type':'application/json'},signal:AbortSignal.timeout(8000)});const j=await x.json().catch(()=>({}));
+ const x=await fetch(EL+p,{...o,headers:{...GKEY,'server-key':key,'Content-Type':'application/json'},signal:AbortSignal.timeout(8000)});const j=await x.json().catch(()=>({}));
  if(!x.ok)throw{code:x.status,msg:j.message||'ER:LC API error '+x.status};return j};
 const isMass=c=>{const p=String(c).toLowerCase().trim().split(/\s+/);return[':kick',':ban'].includes(p[0])&&(p[1]||'').split(',').some(t=>t==='all'||t==='others')};
 const PATHS={info:'',players:'/players',queue:'/queue',staff:'/staff',joinlogs:'/joinlogs',killlogs:'/killlogs',commandlogs:'/commandlogs',modcalls:'/modcalls',bans:'/bans',vehicles:'/vehicles'};
@@ -199,6 +200,10 @@ app.post('/api/bot/erlc',async(q,r)=>{if(!E.BOT_API_KEY||q.get('x-bot-key')!==E.
  const s=db.servers[q.body.guild],c=String(q.body.command||'').slice(0,200);if(!s||s.banned)return r.json({error:'This server is not set up on Tidal.'});
  try{if(c){await erlc(s,'/command',{method:'POST',body:JSON.stringify({command:c})});return r.json({ok:true})}
   r.json({Players:await erlc(s,'/players'),Queue:await erlc(s,'/queue')})}catch(e){r.json({error:e.msg||'ER:LC request failed'})}});
+// authorization link so the owner can let our public app run commands
+app.get('/api/servers/:id/authorize',need,mine,withRole,sadm,(q,r)=>{const sid=dec(q.srv.keyEnc).split('-')[1];
+ if(!E.ERLC_APP_ID||!sid)return r.status(400).json({error:'Add the ER:LC server key and set ERLC_APP_ID first'});
+ r.redirect(`https://api.erlc.gg/server-owners/server/${encodeURIComponent(sid)}/authorize/${encodeURIComponent(E.ERLC_APP_ID)}`)});
 app.get('/api/servers/:id/cases',need,mine,async(q,r)=>{const L=q.srv.cases.filter(c=>c.type!=='command').slice(-200).reverse(),av=await avatars(L.slice(0,60).map(c=>c.targetId));
  r.json(L.map(c=>({...c,targetAv:av[c.targetId]||null})))});
 app.get('/api/roblox/:name',need,async(q,r)=>{const u=await rbUser(String(q.params.name).slice(0,20));if(!u)return r.status(404).json({error:'Roblox user not found'});const a=await avatars([u.id]);r.json({...u,avatar:a[u.id]})});
@@ -276,7 +281,7 @@ const hr=t=>Math.floor(t/36e5);
 const rec=(n,ok)=>{if(ok===null)return;const h=db.hist[n]=db.hist[n]||{},k=hr(Date.now()),b=h[k]=h[k]||{u:0,n:0};b.n++;if(ok)b.u++;for(const x in h)if(+x<k-2160)delete h[x]};
 let cur=null,curAt=0;
 const check=async()=>{if(db.maint.on&&db.maint.until&&Date.now()>db.maint.until){db.maint.on=false;closeInc(db.maint.inc)}
- const el=await ping(EL,{headers:{'server-key':E.ERLC_DEFAULT_KEY||'x'}});
+ const el=await ping(EL,{headers:{...GKEY,'server-key':E.ERLC_DEFAULT_KEY||'x'}});
  const S=Object.values(db.servers).filter(s=>!s.banned),L=S.filter(s=>s.live);
  cur=[{name:'Website',ok:true},{name:'API',ok:true},{name:'ER:LC API',ok:el.ok,ms:el.ms},{name:'Servers',ok:L.length?L.filter(s=>s.live.ok).length/L.length>=.5:true,note:`${S.length} connected`}];
  cur.forEach(c=>rec(c.name,c.ok));curAt=Date.now();save()};
@@ -284,7 +289,7 @@ const view=()=>{const now=hr(Date.now());return{checkedAt:curAt,maintenance:db.m
  components:cur.map(c=>{const h=db.hist[c.name]||{};const up=d=>{let u=0,n=0;for(let i=0;i<d*24;i++){const b=h[now-i];if(b){u+=b.u;n+=b.n}}return n?+(u/n*100).toFixed(2):null};const bars=[];for(let i=23;i>=0;i--){const b=h[now-i];bars.push(b?b.u/b.n:null)}return{...c,up7:up(7),up30:up(30),up90:up(90),bars}}),
  incidents:db.incidents.filter(i=>(i.end||Date.now())>Date.now()-14*864e5).slice(-50)}};
 app.get('/api/status',async(q,r)=>{if(!cur||Date.now()-curAt>6e4)await check();r.json(view())});
-const refreshLive=async()=>{for(const s of Object.values(db.servers)){if(s.banned||!s.keyEnc)continue;try{const i=await erlc(s,'');s.live={ok:true,players:i.CurrentPlayers,max:i.MaxPlayers,joinKey:i.JoinKey||null,at:Date.now()}}catch{s.live={...(s.live||{}),ok:false,at:Date.now()}}await new Promise(x=>setTimeout(x,400))}save()};
+const refreshLive=async()=>{for(const s of Object.values(db.servers)){if(s.banned||!s.keyEnc)continue;try{const i=await erlc(s,'');s.live={ok:true,players:i.CurrentPlayers,max:i.MaxPlayers,joinKey:i.JoinKey||null,at:Date.now()}}catch(e){if(e.code===429)break;s.live={...(s.live||{}),ok:false,at:Date.now()}}await new Promise(x=>setTimeout(x,400))}save()};
 app.use(express.static(path.join(__dirname,'public')));
 app.get('*',(q,r)=>r.sendFile(path.join(__dirname,'public/index.html')));
 app.listen(PORT,()=>{console.log('Tidal running on',PORT);setTimeout(()=>{check();refreshLive()},3000);setInterval(check,18e4);setInterval(refreshLive,9e4)});
