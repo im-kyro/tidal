@@ -1,10 +1,10 @@
 /* Tidal. Neutral charcoal surfaces, one sky-blue accent taken from the logo. */
 :root{
- --bg:#0c0d0f;--s1:#131417;--s2:#18191d;--s3:#1e2024;--ln:#222429;--ln2:#2d3036;
- --tx:#ececee;--tx2:#c4c6cc;--mu:#8b8e96;--mu2:#5f626a;
- --ac:#6cb6ec;--ac2:#4f9fdc;--acs:rgba(108,182,236,.12);--ink:#06121c;
+ --bg:#0a1420;--s1:#0f1d2d;--s2:#152639;--s3:#1d3248;--ln:#1f344b;--ln2:#2c4764;
+ --tx:#eef6fd;--tx2:#c3d6e8;--mu:#89a2ba;--mu2:#5f7a94;
+ --ac:#8fd0ff;--ac2:#62b5f2;--acs:rgba(143,208,255,.13);--ink:#06192b;
  --ok:#3ecf8e;--oks:rgba(62,207,142,.12);--bad:#f2555a;--bads:rgba(242,85,90,.12);--warn:#f0b541;--warns:rgba(240,181,65,.12);--or:#ef8a3e;--coral:#ff6b6b;
- --r:10px;--rs:7px;color-scheme:dark}
+ --r:14px;--rs:4px;color-scheme:dark}
 *{box-sizing:border-box}html,body{margin:0;min-height:100%}
 body{background:var(--bg);color:var(--tx);font:14px/1.5 Figtree,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 a{color:var(--ac);text-decoration:none}button,input,select,textarea{font:inherit;color:inherit}
@@ -48,7 +48,7 @@ label.l{display:block;font-weight:600;font-size:13px;margin:0 0 6px}label.l em{c
 .dot{width:7px;height:7px;border-radius:50%;background:var(--mu2);display:inline-block;flex:none}.dot.on{background:var(--ok);box-shadow:0 0 0 3px var(--oks)}.dot.off{background:var(--bad)}
 
 /* top nav */
-.top{position:sticky;top:0;z-index:40;background:rgba(12,13,15,.86);backdrop-filter:blur(14px);border-bottom:1px solid var(--ln)}
+.top{position:sticky;top:0;z-index:40;background:rgba(10,20,32,.88);backdrop-filter:blur(14px);border-bottom:1px solid var(--ln)}
 .top>div{height:56px;padding:0 20px;display:flex;align-items:center;gap:4px;max-width:1440px;margin:auto}
 .brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:18px;color:var(--tx);margin-right:22px;letter-spacing:-.02em}.brand img{width:26px;height:26px}
 .links{display:flex;gap:2px;flex:1;overflow-x:auto;scrollbar-width:none}
@@ -327,3 +327,27 @@ details.fq summary .i{transition:transform .2s;color:var(--mu)}details.fq[open] 
 @media(max-width:700px){.mpc{grid-template-columns:1fr}.mpc>section{border-left:0;border-top:1px solid var(--ln)}.inbox{grid-template-columns:1fr;height:auto}.inbox .tl{max-height:240px}.inc{grid-template-columns:1fr}.cwin{width:calc(100vw - 40px)}.bell{width:calc(100vw - 30px)}.links a span{display:none}.brand{margin-right:8px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition:none!important}}
 .side .sh span.si{flex:none}
+
+/* ---------- Tidal identity: light blue, tide-line markers ---------- */
+/* icons and actions are blue; green only means online or success */
+.side a .i,.sc .acts a .i,.sc .hd .i.cr,.toast.ok .i{color:var(--ac)}
+.btn.ok,.badge,.mock .go{background:var(--ac);color:var(--ink)}.btn.ok:hover{background:#b3dfff}
+.sw input:checked+i{background:var(--ac2)}
+.tmr,.shiftc b,.okt{color:var(--ac)}.wk i.t,.meter i{background:var(--ac)}
+.alertbar{background:var(--acs);border-color:var(--ac2);color:var(--tx)}
+/* squared buttons instead of pills */
+.btn,.kbtn,.seg,.seg button,.seg a,.tbx button,.dtools select,.dtools .srch input,.mock .go{border-radius:6px}
+/* toolbox: one outlined family instead of four solid colours */
+.tbx button{justify-content:flex-start;padding:0 12px;height:44px;background:var(--s2);color:var(--tx);border:1px solid var(--ln2)}
+.tbx button .i{color:var(--ac)}.tbx button:hover{border-color:var(--ac)}
+/* sidebar: floating rail with a marker on the current page */
+.side{background:var(--s1)}
+.side a{border-left:3px solid transparent;border-radius:0 6px 6px 0}.side a.on{border-left-color:var(--ac);background:var(--acs)}
+/* server cards: coloured top edge, no banner */
+.sc{border-top:3px solid var(--ac);border-radius:6px 6px 16px 16px}.sc .bn{display:none}.sc .hd{margin-top:14px;align-items:center}
+.sc .acts{grid-template-columns:1fr}.sc .acts a{border:1px solid var(--ln)}
+/* mod panel: logging first, then history, shift tools on the right */
+.mpc>section:first-child{order:3;border-left:1px solid var(--ln);background:var(--s1)}
+.mpc>section:nth-child(2){border-left:0}
+@media(max-width:1100px){.mpc>section:first-child{order:0}.mpc>section:nth-child(2){border-left:1px solid var(--ln)}}
+@media(max-width:700px){.mpc>section:nth-child(n){border-left:0}}
