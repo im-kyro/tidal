@@ -2,6 +2,8 @@
 const API=window.TIDAL_API||'';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],app=$('#app');
 let P=new URLSearchParams(location.search);
+const SEG=location.pathname.split('/').filter(Boolean);
+if(['status','discover','servers','terms','privacy','wrapped'].includes(SEG[0])){if(SEG[0]==='servers'&&SEG[1]){P.set('s',SEG[1]);if(SEG[2])P.set('t',SEG[2])}else P.set(SEG[0],'')}
 const LAUNCH=new Date('2027-01-01T00:00:00-06:00').getTime();
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const api=async(p,o={})=>{const r=await fetch(API+p,{credentials:'include',headers:{'Content-Type':'application/json'},...o,body:o.body?JSON.stringify(o.body):undefined});const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error||'Error '+r.status);e.maintenance=j.maintenance;e.status=r.status;throw e}return j};
@@ -88,7 +90,7 @@ let AL={items:[],unread:0};
 async function loadAlerts(){try{AL=await api('/api/alerts');if(!ME){const r=+localStorage.tidalRead||0;AL.items.forEach(a=>a.unread=a.at>r);AL.unread=AL.items.filter(a=>a.unread).length}}catch{}paintBell()}
 function paintBell(){const n=$('#bellN');if(!n)return;n.textContent=AL.unread>9?'9+':AL.unread;n.classList.toggle('hide',!AL.unread)}
 function openBell(anc){if(anc.querySelector('.pop'))return closePops();closePops();const d=document.createElement('div');d.className='pop bell';
- d.innerHTML=`<header><b>Notifications</b>${AL.unread?`<span class="pill ac">${AL.unread} new</span>`:''}</header><div class="ls">${AL.items.map(a=>`<div class="n ${a.global?'g':''} ${a.unread?'u':''}"><span class="ico">${ic(a.global?'mega':a.title.includes('support')||a.title.includes('staff')?'msg':'bell',15)}</span><div><b>${esc(a.title)}</b><p style="overflow-wrap:anywhere">${esc(a.body).replace(/https:\/\/api\.erlc\.gg\/server-owners\/server\/[\w-]+\/authorize\/\d+/g,u=>`<a href="${u}" target="_blank" rel="noopener">Authorize Tidal</a>`)}</p><small>${ago(a.at)}</small></div></div>`).join('')||`<div class="empty">${ic('bell',22)}<p style="margin-top:8px">You're all caught up.</p></div>`}</div>`;
+ d.innerHTML=`<header><b>Notifications</b>${AL.unread?`<span class="pill ac">${AL.unread} new</span>`:''}</header><div class="ls">${AL.items.map(a=>`<div class="n ${a.global?'g':''} ${a.unread?'u':''}"><span class="ico">${ic(a.global?'mega':a.title.includes('support')||a.title.includes('staff')?'msg':'bell',15)}</span><div><b>${esc(a.title)}</b><p>${esc(a.body)}</p><small>${ago(a.at)}</small></div></div>`).join('')||`<div class="empty">${ic('bell',22)}<p style="margin-top:8px">You're all caught up.</p></div>`}</div>`;
  anc.appendChild(d);if(AL.unread){if(ME)api('/api/alerts/read',{method:'POST'}).catch(()=>{});else localStorage.tidalRead=Date.now();AL.unread=0;AL.items.forEach(a=>a.unread=false);paintBell()}}
 
 // ---------- command palette (Ctrl+K)
@@ -134,11 +136,12 @@ async function adminPoll(){try{const m=await api('/api/me');const n=m.supportOpe
 // ---------- router
 async function boot(){try{const m=await api('/api/me');ME=m.user;CFG=m}catch{}
  loadAlerts();setInterval(loadAlerts,60000);chatMount();if(ME&&ME.admin){adminPoll();setInterval(adminPoll,15000)}
+ if(SEG[0]==='applications'&&SEG[1])return applications(SEG[1],SEG[2]);
  if(has('wrapped')){if(!ME)return gate();return wrapped()}
  if(has('admin')||has('edit')){if(!ME)return gate();return has('admin')?admin():edit()}
  if(has('status'))return status();if(has('terms')||has('privacy'))return doc(has('terms')?'terms':'privacy');if(has('discover'))return discover();
  if(CFG.maintenance&&!(ME&&ME.admin))return maint();
- if(!pre()&&(has('servers')||has('s'))){if(!ME)return gate();if(!has('s'))return servers();return P.get('t')?settings():panel()}
+ if(!pre()&&(has('servers')||has('s'))){if(!ME)return gate();if(!has('s'))return servers();const d=await api('/api/apps/'+P.get('s')).catch(()=>null);if(d&&!d.bot)return page('',`<h1>Finish server setup</h1><p>Add the Tidal bot to your Discord server, then reload.</p><a class="btn p" href="${esc(d.invite)}">Add the bot</a>`);if(d&&d.editor)setTimeout(()=>toast('Applications and roles','msg',['Open','/applications/'+P.get('s')+'/manage']),500);return P.get('t')?settings():panel()}
  return landing()}
 function gate(){app.innerHTML=nav('')+`<div class="gate"><img src="/logo.png" alt=""><h1>Sign in to Tidal</h1><p class="sub">Use your Discord account to continue.</p><a class="btn p lg" href="${loginUrl()}">${discord()} Sign in with Discord</a></div>`;wire()}
 function maint(){app.innerHTML=nav('')+`<div class="gate"><img src="/logo.png" alt=""><h1>Down for maintenance</h1><p class="sub">${esc(CFG.maintenance.message)}</p>${CFG.maintenance.until?`<p class="mu sm" style="margin-top:8px">Expected back around ${new Date(CFG.maintenance.until).toLocaleString()}.</p>`:''}<a class="btn ghost" href="/?status">View status</a></div>`;wire()}
