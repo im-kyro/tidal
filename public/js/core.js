@@ -136,6 +136,7 @@ async function adminPoll(){try{const m=await api('/api/me');const n=m.supportOpe
 // ---------- router
 async function boot(){try{const m=await api('/api/me');ME=m.user;CFG=m}catch{}
  loadAlerts();setInterval(loadAlerts,60000);chatMount();if(ME&&ME.admin){adminPoll();setInterval(adminPoll,15000)}
+ fxOff();
  if(SEG[0]==='applications'&&SEG[1])return applications(SEG[1],SEG[2]);
  if(has('wrapped')){if(!ME)return gate();return wrapped()}
  if(has('admin')||has('edit')){if(!ME)return gate();return has('admin')?admin():edit()}
