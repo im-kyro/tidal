@@ -203,6 +203,9 @@ const erlc=async(s,p,o={})=>{const key=dec(s.keyEnc);if(!key)throw{code:400,msg:
 const isMass=c=>{const p=String(c).toLowerCase().trim().split(/\s+/);return[':kick',':ban'].includes(p[0])&&(p[1]||'').split(',').some(t=>t==='all'||t==='others')};
 const PATHS={info:'',players:'/players',queue:'/queue',staff:'/staff',joinlogs:'/joinlogs',killlogs:'/killlogs',commandlogs:'/commandlogs',modcalls:'/modcalls',bans:'/bans',vehicles:'/vehicles'};
 const fail=(r,e)=>r.status(e.code||500).json({error:e.msg||'Request failed'});
+app.get('/api/servers/:id/joinlogs',need,mine,async(q,r)=>{const s=q.srv;s.joinHist=s.joinHist||[];
+ try{const d=await erlc(s,'/joinlogs');if(Array.isArray(d)){const seen=new Set(s.joinHist.map(x=>x.t+'|'+x.p+'|'+x.j));for(const x of d){const e={t:x.Timestamp,p:String(x.Player||'').slice(0,60),j:!!x.Join},k=e.t+'|'+e.p+'|'+e.j;if(!seen.has(k)){seen.add(k);s.joinHist.push(e)}}s.joinHist.sort((a,b)=>a.t-b.t);while(s.joinHist.length>1000)s.joinHist.shift();save()}}catch(e){if(!s.joinHist.length)return fail(r,e)}
+ r.json(s.joinHist.slice().reverse().map(x=>({Timestamp:x.t,Player:x.p,Join:x.j})))});
 app.get('/api/servers/:id/erlc/:what',need,mine,async(q,r)=>{const p=PATHS[q.params.what];if(p===undefined)return r.status(404).json({error:'Unknown'});try{r.json(await erlc(q.srv,p))}catch(e){fail(r,e)}});
 app.post('/api/servers/:id/erlc-command',need,mine,async(q,r)=>{const c=String(q.body.command||'').slice(0,200);if(!c.startsWith(':'))return r.status(400).json({error:'Commands start with :'});
  if(isMass(c)&&q.user.id!==q.srv.ownerId)return r.status(403).json({error:'Only the server owner can kick or ban all/others'});
