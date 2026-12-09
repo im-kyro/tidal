@@ -369,3 +369,9 @@ input[type=checkbox]{width:auto}
 .inbox{display:grid;grid-template-columns:260px 1fr;gap:14px;align-items:start}.inbox .who-b{display:block;width:100%;text-align:left;margin-bottom:6px;cursor:pointer;color:inherit}.inbox .who-b.on{border-color:var(--ac)}
 .inbox img{max-width:100%;border-radius:8px}.ans{white-space:pre-wrap;overflow-wrap:anywhere}
 @media(max-width:760px){.inbox{grid-template-columns:1fr}}
+
+.apw,.apw.wide{width:100%}.apw .apw{margin:0}.apw.wide>.apw{max-width:760px;margin:0 auto}
+.apw .ban{display:block;width:100%;aspect-ratio:4/1;object-fit:cover;border-radius:10px}
+.apw .card.f{gap:14px;padding:22px}.apw .seg{flex-wrap:wrap}#title{font-size:22px;font-weight:700}
+#qs{counter-reset:q}#qs .qq{counter-increment:q}#qs .qq:before{content:"Question " counter(q);font-size:12px;font-weight:700;color:var(--ac)}
+.savebar{position:sticky;bottom:0;padding:12px 0;background:linear-gradient(transparent,#0b1420 35%)}
