@@ -1,57 +1,81 @@
-// Applications pages: /applications/SERVERID[/slug|/manage|/roles]
-const opt=(l,v)=>l.map(([k,t])=>`<option value="${esc(k)}" ${k===v?'selected':''}>${esc(t)}</option>`).join('');
-const shrink=f=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>{const k=Math.min(1,900/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',.6))};i.onerror=no;i.src=URL.createObjectURL(f)});
-const send=async(u,method,body,msg)=>{try{await api(u,{method,body});toast(msg);return true}catch(e){toast(e.message,'bad');return false}};
-const card=(h,c='')=>`<section class="card f ${c}">${h}</section>`;
-const field=(id,label,v='',type='text')=>`<div><label class="l" for="${id}">${label}</label><input id="${id}" type="${type}" value="${esc(v)}"></div>`;
-const banner=a=>a.banner?`<img class="ban" src="${esc(a.banner)}" alt="">`:'';
-const QT=[['short','Short text'],['long','Long text'],['yesno','Yes or no'],['date','Date'],['photo','Photo']];
-// same sidebar as the server dashboard
-function frame(sid,d,on,title,sub,body){const a=(h,i,l,k)=>`<a class="${k===on?'on':''}" href="${h}">${ic(i)}${l}</a>`;
- app.innerHTML=nav('servers')+`<div class="shell"><aside class="side"><div class="sh">${esc(d.name)}</div>${a(`/servers/${sid}`,'panel','Mod panel')}<div class="grp">Server</div>${d.admin?a(`/servers/${sid}/general`,'sliders','General')+a(`/servers/${sid}/members`,'users','Members'):''}${a(`/applications/${sid}/manage`,'file','Applications','apps')}${d.admin?a(`/applications/${sid}/roles`,'key','Roles','roles'):''}<div class="bot">${a('/servers','grid','All servers')}</div></aside><main class="cnt"><header><h1>${title}</h1><p>${sub}</p></header>${body}</main></div>`;wire()}
-async function applications(sid,slug){const B='/api/apps/'+sid;
- try{if(slug&&slug!=='manage'&&slug!=='roles')return await applyForm(B,slug);
-  const d=await api(B);
-  if(!slug){const cats=[...new Set(d.apps.map(a=>a.category))];return page('',`<div class="apw">${card(`<h1>${esc(d.name)}</h1><p class="mu">Applications</p>`,'top-card')}${cats.map(c=>`<h3>${esc(c)}</h3>${d.apps.filter(a=>a.category===c).map(a=>card(`${banner(a)}<div class="line"><b>${esc(a.title)}</b><a class="btn p xs" href="/applications/${sid}/${a.slug}">${a.open?'Apply':'Closed'}</a></div>`)).join('')}`).join('')||card('<p class="mu">No applications are open.</p>')}${d.editor?`<a class="btn ghost" href="/applications/${sid}/manage">Manage applications</a>`:''}</div>`)}
-  if(!d.editor)return page('',ME?'<p>You do not have access.</p>':`<p><a class="btn p" href="${loginUrl()}">Sign in</a></p>`);
-  if(!d.bot)return frame(sid,d,'apps','Finish server setup','Add the Tidal bot to your Discord server, then reload.',`<a class="btn p" href="${esc(d.invite)}">${discord(14)} Add the bot</a>`);
-  slug==='roles'?rolesPage(B,sid,d):listApps(B,sid,d)
- }catch(e){page('',`<p class="err">${esc(e.message)}</p>`)}}
-function listApps(B,sid,d){frame(sid,d,'apps','Applications','Build forms, share links and review responses',`<div class="apw"><button class="btn p" id="new">${ic('plus')} New application</button><div class="seg">${['All',...new Set(d.apps.map(a=>a.category))].map((c,i)=>`<button class="${i?'':'on'}" data-cat="${i?esc(c):''}">${esc(c)}</button>`).join('')}</div>${d.apps.map(a=>{const n=d.subs.filter(s=>s.slug===a.slug&&s.status==='pending').length;return card(`${banner(a)}<div class="line"><div><b>${esc(a.title)}</b><p class="mu sm">${esc(a.category)}, /${a.slug}</p></div><div>${a.private?'<span class="pill">Private</span> ':''}<span class="pill ${a.open?'ok':'bad'}">${a.open?'Open':'Closed'}</span> ${n?`<span class="pill warn">${n} pending</span> `:''}<button class="btn ghost xs" data-ed="${a.slug}">Edit</button></div></div>`)}).join('')||card('<p class="mu">No applications yet. Create your first one.</p>')}</div>`);
- $$('[data-cat]').forEach(b=>b.onclick=()=>{$$('[data-cat]').forEach(x=>x.classList.toggle('on',x===b));$$('[data-ed]').forEach(e=>{const c=e.closest('.card');c.style.display=!b.dataset.cat||d.apps.find(a=>a.slug===e.dataset.ed).category===b.dataset.cat?'':'none'})});
- $('#new').onclick=()=>editor(B,sid,d);$$('[data-ed]').forEach(b=>b.onclick=()=>editor(B,sid,d,d.apps.find(a=>a.slug===b.dataset.ed)))}
-function editor(B,sid,d,old){const a=old||{open:true,questions:[{text:'Roblox username',type:'short'}]},dr=v=>opt([['','None'],...d.discordRoles.map(r=>[r.id,r.name])],v),link=location.origin+'/applications/'+sid+'/'+a.slug;
- const tabs=[['q','Questions'],...(old&&d.admin?[['r','Responses']]:[]),['s','Settings']];
- frame(sid,d,'apps',esc(a.title||'New application'),old?`<a href="${link}">Open form page</a>`:'Add questions, then save',`<div class="apw wide"><div class="seg">${tabs.map(([k,l])=>`<button data-tab="${k}">${l}</button>`).join('')}</div>
- <div class="apw" data-p="q"><div id="bprev">${banner(a)}</div><div class="line"><label class="btn ghost">Upload banner<input type="file" id="bfile" accept="image/*" hidden></label><button class="btn ghost" id="brm">Remove banner</button></div>${card(field('title','Title',a.title)+`<div><label class="l" for="description">Description and requirements</label><textarea id="description" rows="3">${esc(a.description)}</textarea></div>`,'top-card')}<div class="apw" id="qs"></div><button class="btn ghost" id="addq">${ic('plus')} Add question</button></div>
- <div class="apw" data-p="s">${old?`<button class="btn ghost" id="copy">${ic('copy')} Copy form link</button>`:''}${card((old?'':field('slug','Link name (staff, media)'))+`<div><label class="l">Category</label><select id="catsel">${opt([...new Set(['General','Staff','Media','Departments',...d.apps.map(x=>x.category),a.category||'General'])].map(c=>[c,c]).concat([['+','New category']]),a.category||'General')}</select></div><div id="newcat" hidden>${field('category','New category name')}</div>`+toggle('open',a.open,'Accepting responses','Turn off to close the form.')+toggle('private',a.private,'Private','Hidden from the list. Anyone with the link can apply.')+toggle('multiple',a.multiple,'Allow multiple submissions','Even while one is pending.')+toggle('inServer',a.inServer,'Must be in your Discord server','')+toggle('needRoblox',a.needRoblox,'Require a linked Roblox account','')+field('maxLogs','Max moderation logs (empty for no limit)',a.maxLogs??'','number')+field('cooldown','Cooldown in days after review',a.cooldown||0,'number')+`<div><label class="l">Required Discord role</label><select id="needRole">${dr(a.needRole)}</select></div>${d.admin?`<div><label class="l">Role given on accept</label><select id="autoRole">${dr(a.autoRole)}</select></div>`:''}`)}${old?'<button class="btn dz" id="del">Delete application</button>':''}</div>
- <div data-p="r"></div><div class="apw savebar" id="saveWrap"><button class="btn p" id="save">Save application</button></div></div>`);
- const show=k=>{$$('[data-p]').forEach(e=>e.style.display=e.dataset.p===k?'':'none');$$('[data-tab]').forEach(e=>e.classList.toggle('on',e.dataset.tab===k));$('#saveWrap').style.display=k==='r'?'none':''};
- const addq=(x={text:'',type:'short'})=>{const e=document.createElement('section');e.className='card f qq';e.innerHTML=`<input data-k="text" value="${esc(x.text)}" placeholder="Question" aria-label="Question"><input data-k="help" value="${esc(x.help)}" placeholder="Description (optional)" aria-label="Description"><div class="line"><div><button class="btn dz xs" data-a="rm">Remove</button> <button class="btn ghost xs" data-a="copy">Duplicate</button> <button class="btn ghost xs" data-a="up">Move up</button></div><label class="chk"><input type="checkbox" ${x.required!==false?'checked':''}> Required</label><select aria-label="Answer type">${opt(QT,x.type)}</select></div>`;const val=()=>({text:e.querySelector('[data-k=text]').value,help:e.querySelector('[data-k=help]').value,required:e.querySelector('[type=checkbox]').checked,type:e.querySelector('select').value});
-  e.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const k=b.dataset.a;if(k==='rm')e.remove();else if(k==='copy')addq(val());else if(e.previousElementSibling)e.previousElementSibling.before(e)});$('#qs').appendChild(e)};
- let pic=a.banner||'';const drawB=()=>{$('#bprev').innerHTML=banner({banner:pic});$('#brm').hidden=!pic};drawB();
- $('#brm').onclick=()=>{pic='';drawB()};$('#bfile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const x=await shrink(f);if(x.length>200000)return toast('That image is too detailed. Try a smaller one.','bad');pic=x;drawB()}catch{toast('That image could not be read','bad')}};
- $('#catsel').onchange=()=>$('#newcat').hidden=$('#catsel').value!=='+';
- a.questions.forEach(addq);$('#addq').onclick=()=>addq();$$('[data-tab]').forEach(b=>b.onclick=()=>show(b.dataset.tab));show('q');
- if(old){$('#copy').onclick=()=>{navigator.clipboard.writeText(link);toast('Link copied')};
-  $('#del').onclick=async e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Click again to delete'}else if(await send(B+'/forms/'+a.slug,'DELETE',undefined,'Deleted'))applications(sid,'manage')};
-  if(d.admin)responses(B,d.subs.filter(s=>s.slug===a.slug),$('[data-p=r]'))}
- $('#save').onclick=async()=>{const o={banner:pic,slug:a.slug||$('#slug').value,questions:$$('.qq').map(e=>({text:e.querySelector('[data-k=text]').value,help:e.querySelector('[data-k=help]').value,required:e.querySelector('[type=checkbox]').checked,type:e.querySelector('select').value}))};
-  if($('#catsel').value!=='+')$('#category').value=$('#catsel').value;
-  ['title','description','category','maxLogs','cooldown','needRole','autoRole'].forEach(k=>o[k]=$('#'+k)?.value);['open','private','multiple','inServer','needRoblox'].forEach(k=>o[k]=$('#'+k).checked);
-  if(!old&&d.apps.some(x=>x.slug===o.slug.toLowerCase().replace(/[^a-z0-9-]/g,'')))return toast('That link name is already used','bad');
-  if(await send(B+'/forms','POST',o,'Application saved'))applications(sid,'manage')}}
-function responses(B,subs,el,status='pending',pick){const L=subs.filter(s=>s.status===status),s=L.find(x=>x.id===pick)||L[0],n=k=>subs.filter(x=>x.status===k).length;
- el.innerHTML=`<div class="apw wide"><div class="seg">${[['pending','Pending'],['accepted','Approved'],['denied','Denied']].map(([k,l])=>`<button class="${k===status?'on':''}" data-st="${k}">${l} <small>${n(k)}</small></button>`).join('')}</div>${s?`<div class="inbox"><div>${L.map(x=>`<button class="card who-b ${x===s?'on':''}" data-id="${x.id}"><b>${esc(x.username)}</b><div class="mu sm">${ago(x.at)}</div></button>`).join('')}</div>${card(`<div class="line"><div><h3>${esc(s.username)}</h3><p class="mu sm">${s.roblox?'Roblox: '+esc(s.roblox):''} ${s.by?'Reviewed by '+esc(s.by):''}</p></div>${status==='pending'?'<div><button class="btn ok xs" data-y="1">Approve</button> <button class="btn dz xs" data-y="">Deny</button></div>':''}</div>${s.answers.map(v=>`<div><b>${esc(v.q)}</b>${v.type==='photo'?(v.a?`<br><img src="${esc(v.a)}" alt="Attached photo">`:'<p class="mu">No photo kept</p>'):`<p class="ans">${esc(v.a)||'<span class="mu">No answer</span>'}</p>`}</div>`).join('')}`)}</div>`:card('<p class="mu">Nothing here yet.</p>')}</div>`;
- el.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>responses(B,subs,el,b.dataset.st));el.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>responses(B,subs,el,status,b.dataset.id));
- el.querySelectorAll('[data-y]').forEach(b=>b.onclick=async()=>{const yes=!!b.dataset.y,reason=await ask(yes?'Approve application':'Deny application','Reason (optional)');if(reason===null)return;
-  try{const x=await api(B+'/subs/'+s.id,{method:'POST',body:{accept:yes,reason}});s.status=yes?'accepted':'denied';s.answers.forEach(v=>{if(v.type==='photo')v.a=''});toast(!x.sent?'Saved, but the DM could not be sent':x.role===false?'DM sent, but the role could not be given':'Done',x.sent&&x.role!==false?'ok':'bad');responses(B,subs,el)}catch(e){toast(e.message,'bad')}})}
-async function applyForm(B,slug){const a=await api(B+'/form/'+slug);if(!ME)return gate();
- page('',`<div class="apw">${banner(a)}${card(`<h1>${esc(a.title)}</h1><p class="mu">${esc(a.server)}</p><p class="ans">${esc(a.description)}</p><span class="pill ${a.open?'ok':'bad'}">${a.open?'Accepting responses':'Closed'}</span>`,'top-card')}${a.open?a.questions.map((x,i)=>card(`<label class="l" for="a${i}">${esc(x.text)}${x.required!==false?'<em>*</em>':''}</label>${x.help?`<p class="mu sm">${esc(x.help)}</p>`:''}${x.type==='long'?`<textarea id="a${i}" rows="4" maxlength="1500"></textarea>`:x.type==='yesno'?`<select id="a${i}">${opt([['','Choose'],['Yes','Yes'],['No','No']])}</select>`:`<input id="a${i}" type="${x.type==='date'?'date':x.type==='photo'?'file':'text'}" ${x.type==='photo'?'accept="image/*"':''}>`}`)).join('')+'<button class="btn p lg" id="go">Send application</button>':''}</div>`);
- const b=$('#go');if(b)b.onclick=async()=>{b.disabled=true;let answers;try{answers=await Promise.all(a.questions.map((x,i)=>{const e=$('#a'+i);return x.type!=='photo'?e.value:e.files[0]?shrink(e.files[0]):''}))}catch{b.disabled=false;return toast('That photo could not be read','bad')}
-  if(await send(B+'/form/'+slug,'POST',{answers},'Application sent'))b.textContent='Sent';else b.disabled=false}}
-function rolesPage(B,sid,d){if(!d.admin)return applications(sid,'manage');const redo=()=>applications(sid,'roles');
- frame(sid,d,'roles','Roles',`${d.roles.length} of ${d.limit} used. Link a role to a Discord role to sync it.`,`<div class="apw">${[...d.roles,...(d.roles.length<d.limit?[{id:'',name:'',perms:[]}]:[])].map(r=>`<section class="card f rr" data-id="${r.id}"><h3>${r.id?esc(r.name):'New role'}</h3><input value="${esc(r.name)}" placeholder="Role name" aria-label="Role name"><div class="line"><span>Linked Discord role</span><select aria-label="Linked Discord role">${opt([['','None'],...d.discordRoles.map(x=>[x.id,x.name])],r.discordRole)}</select></div><div class="line">${d.perms.map(p=>`<label class="chk"><input type="checkbox" value="${p}" ${r.perms.includes(p)?'checked':''}> ${p[0].toUpperCase()+p.slice(1)}</label>`).join('')}</div><div class="line"><button class="btn p xs" data-save>Save role</button>${r.id?'<button class="btn dz xs" data-del>Delete</button>':''}</div></section>`).join('')}${d.members.length?card('<h3>Member roles</h3>'+d.members.map(m=>`<div class="line"><span>${esc(m.name)}</span><select data-mem="${m.id}">${opt([['','Default'],...d.roles.map(r=>[r.id,r.name])],m.tidalRole)}</select></div>`).join('')):''}</div>`);
- $$('.rr').forEach(e=>{e.querySelector('[data-save]').onclick=async()=>{if(await send(B+'/roles','POST',{id:e.dataset.id,name:e.querySelector('input').value,discordRole:e.querySelector('select').value,perms:[...e.querySelectorAll('[type=checkbox]:checked')].map(c=>c.value)},'Role saved'))redo()};
-  const x=e.querySelector('[data-del]');if(x)x.onclick=async()=>{if(!x.dataset.sure){x.dataset.sure=1;x.textContent='Click again to delete'}else if(await send(B+'/roles/'+e.dataset.id,'DELETE',undefined,'Deleted'))redo()}});
- $$('[data-mem]').forEach(s=>s.onchange=()=>send(B+'/members/'+s.dataset.mem,'POST',{role:s.value},'Member updated'))}
+// Applications, Tidal roles, and the "bot must be in your server" setup step.
+const crypto=require('crypto');
+module.exports=(app,{db,save,need,roleOf,active,E,CID})=>{
+const TOKEN=E.DISCORD_BOT_TOKEN,PERMS=['moderate','commands','shifts','applications'],TYPES=['short','long','yesno','date','photo'];
+const dc=async(path,method='GET',body)=>{if(!TOKEN)return null;try{const x=await fetch('https://discord.com/api/v10'+path,{method,headers:{Authorization:'Bot '+TOKEN,'Content-Type':'application/json'},body:body&&JSON.stringify(body),signal:AbortSignal.timeout(8000)});return x.ok?(x.status===204?{}:await x.json()):null}catch{return null}};
+const cache={},cached=async(p)=>{const c=cache[p];if(c&&Date.now()-c.t<30000)return c.v;const v=await dc(p);cache[p]={v,t:Date.now()};return v};
+const botIn=async id=>!TOKEN||!!await cached('/guilds/'+id);
+const member=(g,u)=>cached(`/guilds/${g}/members/${u}`);
+const dm=async(uid,content)=>{const c=await dc('/users/@me/channels','POST',{recipient_id:uid});return!!(c&&await dc(`/channels/${c.id}/messages`,'POST',{content,allowed_mentions:{parse:[]}}))};
+const err=(r,m,c=400)=>r.status(c).json({error:m});
+const str=(v,n)=>String(v??'').trim().slice(0,n);
+const snow=v=>/^\d{15,21}$/.test(v)?v:'';
+const isAdm=(u,s)=>!!u&&roleOf(u,s)==='admin';
+const can=(u,s,p)=>{const m=s.members[u.id];if(isAdm(u,s))return true;if(!m)return false;return m.perms?m.perms.includes(p):p!=='applications'};
+
+// Guard for every existing server route: sync linked Discord roles, require the bot, check permissions
+app.use('/api/servers/:id',async(q,r,n)=>{const s=db.servers[q.params.id];if(!s||!q.user)return n();
+ const id=q.user.id,m=s.members[id],linked=(s.roles||[]).filter(x=>x.discordRole);
+ if(TOKEN&&(!m||m.role!=='admin')){const d=linked.length?await member(s.id,id):null;
+  const got=d?linked.filter(x=>d.roles.includes(x.discordRole)):[];
+  const extra=m&&m.tidalRole?(s.roles||[]).filter(x=>x.id===m.tidalRole):[];
+  const perms=[...new Set([...got,...extra].flatMap(x=>x.perms))];
+  if(got.length&&!m)s.members[id]={role:'mod',at:Date.now(),synced:true,perms};
+  else if(m&&m.synced&&!got.length&&!extra.length&&(d||!linked.length))delete s.members[id];
+  else if(m){if(got.length||extra.length)m.perms=perms;else delete m.perms}}
+ if(q.method!=='GET'){if(!await botIn(s.id))return err(r,'Add the Tidal bot to your Discord server to finish setup',403);
+  const p=/^\/(cases)/.test(q.path)?'moderate':/^\/erlc-command/.test(q.path)?'commands':/^\/shift/.test(q.path)?'shifts':null;
+  if(p&&!can(q.user,s,p))return err(r,'Your role does not allow that',403)}
+ n()});
+
+const load=(q,r,n)=>{const s=db.servers[q.params.sid];if(!s||s.banned)return err(r,'Server not found',404);s.apps=s.apps||[];s.subs=s.subs||[];s.roles=s.roles||[];q.s=s;n()};
+const admin=(q,r,n)=>isAdm(q.user,q.s)?n():err(r,'Server admins only',403);
+const editor=(q,r,n)=>can(q.user,q.s,'applications')?n():err(r,'You cannot edit applications',403);
+const B='/api/apps/:sid';
+
+app.get(B,load,async(q,r)=>{const s=q.s,u=q.user,ed=!!u&&can(u,s,'applications'),ad=isAdm(u,s),bot=await botIn(s.id);
+ r.json({name:s.name,bot,invite:`https://discord.com/oauth2/authorize?client_id=${CID}&scope=bot%20applications.commands&permissions=268435456&guild_id=${s.id}&disable_guild_select=true`,
+  editor:ed,admin:ad,theme:active(s)&&s.theme?s.theme:null,apps:s.apps.filter(a=>ed||(!a.private&&a.open)),
+  subs:ad?s.subs.slice().reverse():[],roles:ad?s.roles:[],limit:active(s)?30:10,perms:PERMS,
+  discordRoles:ed?((await cached(`/guilds/${s.id}/roles`))||[]).filter(x=>x.name!=='@everyone'&&!x.managed).map(x=>({id:x.id,name:x.name})):[],
+  members:ad?Object.entries(s.members).filter(([,m])=>m.role!=='admin').map(([id,m])=>({id,name:(db.users[id]||{}).username||id,tidalRole:m.tidalRole||''})):[]})});
+app.get(B+'/form/:slug',load,(q,r)=>{const a=q.s.apps.find(a=>a.slug===q.params.slug);a?r.json({...a,server:q.s.name,autoRole:undefined}):err(r,'Application not found',404)});
+
+app.post(B+'/forms',need,load,editor,async(q,r)=>{if(!await botIn(q.s.id))return err(r,'Add the bot first',403);
+ const b=q.body,slug=str(b.slug,30).toLowerCase().replace(/[^a-z0-9-]/g,'');if(!slug||slug==='manage'||slug==='roles')return err(r,'Pick a different link name');
+ const questions=(Array.isArray(b.questions)?b.questions:[]).slice(0,25).map(x=>({text:str(x.text,200),help:str(x.help,200),required:x.required!==false,type:TYPES.includes(x.type)?x.type:'short'})).filter(x=>x.text);
+ if(!questions.length)return err(r,'Add at least one question');
+ if(questions.filter(x=>x.type==='photo').length>3)return err(r,'Up to 3 photo questions');
+ const old=q.s.apps.find(a=>a.slug===slug);if(!old&&q.s.apps.length>=30)return err(r,'Application limit reached');
+ // auto role hands out Discord permissions, so only server admins may set it
+ const a={slug,title:str(b.title,80)||slug,category:str(b.category,40)||'General',banner:/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]{1,200000}$/.test(b.banner)?b.banner:'',private:!!b.private,open:b.open!==false,inServer:!!b.inServer,description:str(b.description,1000),multiple:!!b.multiple,needRoblox:!!b.needRoblox,cooldown:Math.min(Math.max(parseInt(b.cooldown)||0,0),365),maxLogs:b.maxLogs===''||b.maxLogs==null?'':Math.max(parseInt(b.maxLogs)||0,0),needRole:snow(b.needRole),autoRole:isAdm(q.user,q.s)?snow(b.autoRole):(old?old.autoRole:''),questions};
+ old?Object.assign(old,a):q.s.apps.push(a);save();r.json(a)});
+app.delete(B+'/forms/:slug',need,load,editor,(q,r)=>{q.s.apps=q.s.apps.filter(a=>a.slug!==q.params.slug);save();r.json({ok:true})});
+
+app.post(B+'/form/:slug',need,load,async(q,r)=>{const s=q.s,u=q.user,a=s.apps.find(a=>a.slug===q.params.slug);if(!a||!a.open)return err(r,'This application is closed');
+ if(a.needRoblox&&!u.roblox)return err(r,'Link your Roblox account first (account menu, top right)');
+ if(typeof a.maxLogs==='number'){if(!u.roblox)return err(r,'Link your Roblox account first');if((s.cases||[]).filter(c=>c.targetId===u.roblox.id&&['warn','kick','ban'].includes(c.type)).length>a.maxLogs)return err(r,'You have too many moderation logs to apply')}
+ if(a.cooldown&&s.subs.some(x=>x.uid===u.id&&x.slug===a.slug&&x.reviewed>Date.now()-a.cooldown*864e5))return err(r,`Wait ${a.cooldown} day(s) after a review before applying again`);
+ if(!a.multiple&&s.subs.some(x=>x.uid===u.id&&x.slug===a.slug&&x.status==='pending'))return err(r,'You already have one waiting for review');
+ if(a.inServer||a.needRole){const d=await member(s.id,u.id);if(!d)return err(r,'Join the Discord server first');if(a.needRole&&!d.roles.includes(a.needRole))return err(r,'You are missing the required Discord role')}
+ const answers=[];for(const[i,x]of a.questions.entries()){const v=String((q.body.answers||[])[i]??'');
+  const ok=x.type==='photo'?/^data:image\/jpeg;base64,[A-Za-z0-9+/=]{1,150000}$/.test(v):x.type==='yesno'?['Yes','No'].includes(v):x.type==='date'?/^\d{4}-\d\d-\d\d$/.test(v):!!v.trim();
+  if(!ok&&(v||x.required!==false))return err(r,'Check your answer to: '+x.text);answers.push({q:x.text,type:x.type,a:x.type==='photo'?v:v.slice(0,1500)})}
+ if(s.subs.filter(x=>x.status==='pending').length>=100)return err(r,'The review queue is full. Try later.');
+ s.subs.push({id:crypto.randomUUID(),slug:a.slug,title:a.title,uid:u.id,username:u.username,roblox:u.roblox?u.roblox.name:'',answers,status:'pending',at:Date.now()});save();r.json({ok:true})});
+
+app.post(B+'/subs/:id',need,load,admin,async(q,r)=>{const s=q.s,x=s.subs.find(x=>x.id===q.params.id);if(!x||x.status!=='pending')return err(r,'Already reviewed');
+ const yes=q.body.accept===true,reason=str(q.body.reason,500),a=s.apps.find(a=>a.slug===x.slug);
+ x.status=yes?'accepted':'denied';x.by=q.user.username;x.reviewed=Date.now();
+ x.answers.forEach(v=>{if(v.type==='photo')v.a=''});// free storage once reviewed
+ const role=yes&&a&&a.autoRole?!!await dc(`/guilds/${s.id}/members/${x.uid}/roles/${a.autoRole}`,'PUT'):null;
+ const sent=await dm(x.uid,`Your **${x.title}** application for **${s.name}** was ${x.status}.${reason?'\nReason: '+reason:''}`);
+ while(s.subs.length>300)s.subs.shift();save();r.json({sent,role})});
+
+app.post(B+'/roles',need,load,admin,(q,r)=>{const s=q.s,b=q.body,max=active(s)?30:10,old=s.roles.find(x=>x.id===b.id);
+ if(!old&&s.roles.length>=max)return err(r,`This server can have ${max} roles`);
+ const x={id:old?old.id:crypto.randomUUID(),name:str(b.name,40),discordRole:snow(b.discordRole),perms:PERMS.filter(p=>(b.perms||[]).includes(p))};
+ if(!x.name)return err(r,'Name the role');old?Object.assign(old,x):s.roles.push(x);save();r.json(x)});
+app.delete(B+'/roles/:id',need,load,admin,(q,r)=>{q.s.roles=q.s.roles.filter(x=>x.id!==q.params.id);save();r.json({ok:true})});
+app.post(B+'/members/:uid',need,load,admin,(q,r)=>{const m=q.s.members[q.params.uid];if(!m)return err(r,'Not a member');m.tidalRole=str(q.body.role,40);if(!m.tidalRole)delete m.perms;save();r.json({ok:true})});
+};
