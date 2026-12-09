@@ -84,7 +84,7 @@ const avatars=async ids=>{ids=[...new Set(ids.filter(Boolean))];const need=ids.f
 // ---- app + middleware
 const app=express();app.set('trust proxy',1);app.use(express.json({limit:'600kb'}));
 app.use((q,r,n)=>{const o=q.headers.origin;if(o&&/^https:\/\/([a-z]+\.)?tidalz\.xyz$/.test(o))r.set({'Access-Control-Allow-Origin':o,'Access-Control-Allow-Credentials':'true','Access-Control-Allow-Headers':'Content-Type','Access-Control-Allow-Methods':'GET,POST,PUT,PATCH,DELETE'});if(q.method==='OPTIONS')return r.sendStatus(204);n()});
-app.use((q,r,n)=>{const v=unsign(cookies(q).tid);if(v){const[id,exp]=v.split(':');if(+exp>Date.now())q.user=db.users[id]}n()});
+app.use((q,r,n)=>{const v=unsign(cookies(q).tid);if(v){const[id,exp]=v.split(':');if(+exp>Date.now()){q.user=db.users[id];if(q.user&&q.user.banned&&!isAdmin(q.user)){q.banned=q.user;q.user=undefined}}}n()});
 const OPENAPI=/^\/api\/(me|status|files|alerts|stats|feed|ping|support|discover)/;
 app.use((q,r,n)=>{if(db.maint.on&&q.path.startsWith('/api/')&&!OPENAPI.test(q.path)&&!isAdmin(q.user))return r.status(503).json({error:'Tidal is under maintenance',maintenance:true});n()});
 const need=(q,r,n)=>q.user?n():r.status(401).json({error:'Sign in required'});
@@ -114,13 +114,18 @@ app.get('/auth/callback',async(q,r)=>{try{
 app.get('/auth/logout',(q,r)=>{r.append('Set-Cookie','tid=; Path=/; Max-Age=0');r.redirect('/')});
 // ---- public
 app.get('/api/ping',(q,r)=>r.json({ok:true}));
-app.get('/api/me',(q,r)=>{const u=q.user;r.json({user:u?{id:u.id,username:u.username,avatar:u.avatar,admin:isAdmin(u),roblox:u.roblox||null}:null,invite:E.DISCORD_INVITE||'#',launched:launched(),maintenance:db.maint.on?{message:db.maint.message,until:db.maint.until}:null,wrapped:wrapState(u),supportOpen:isAdmin(u)?db.tickets.filter(t=>t.status==='open'&&t.unreadStaff).length:0})});
+app.get('/api/me',(q,r)=>{const u=q.user;r.json({banned:q.banned?{reason:q.banned.banReason||''}:null,user:u?{id:u.id,username:u.username,avatar:u.avatar,admin:isAdmin(u),roblox:u.roblox||null}:null,invite:E.DISCORD_INVITE||'#',launched:launched(),maintenance:db.maint.on?{message:db.maint.message,until:db.maint.until}:null,wrapped:wrapState(u),supportOpen:isAdmin(u)?db.tickets.filter(t=>t.status==='open'&&t.unreadStaff).length:0})});
 // notifications (bell)
 app.get('/api/alerts',(q,r)=>{const u=q.user,read=u?u.alertsRead||0:0,mine=u?db.alerts.filter(a=>a.to===u.id).slice(-30).reverse():[];
  const g=db.global?{id:'global',title:'Announcement',body:db.global.message,at:db.global.at,global:true}:null;
  const list=(g?[g]:[]).concat(mine).map(a=>({...a,unread:a.at>read}));
  r.json({items:list,unread:list.filter(a=>a.unread).length})});
 app.post('/api/alerts/read',need,(q,r)=>{q.user.alertsRead=Date.now();save();r.json({ok:true})});
+app.get('/api/people',(q,r)=>{const U=Object.values(db.users).filter(u=>!u.banned);r.json({count:U.length,recent:U.filter(u=>u.avatar).slice(-12).reverse().map(u=>({id:u.id,avatar:u.avatar}))})});
+app.get('/api/admin/people',need,adm,(q,r)=>{const s=String(q.query.q||'').toLowerCase().trim();r.json(Object.values(db.users).filter(u=>!s||String(u.username).toLowerCase().includes(s)||u.id===s).slice(0,40).map(u=>({id:u.id,username:u.username,avatar:u.avatar,banned:!!u.banned,banReason:u.banReason||'',admin:isAdmin(u)})))});
+app.post('/api/admin/people/:id/:act',need,adm,(q,r)=>{const u=db.users[q.params.id];if(!u)return r.status(404).json({error:'User not found'});if(isAdmin(u))return r.status(400).json({error:'You cannot ban a Tidal admin'});const b=q.params.act==='ban';u.banned=b;u.banReason=b?String(q.body.reason||'').slice(0,200):'';save();r.json({ok:true})});
+const COMP_STATES=['auto','ok','degraded','down','unknown'],EXTRA_STATES=['soon','ok','degraded','down'];
+app.post('/api/admin/status',need,adm,(q,r)=>{const{name,state,extra}=q.body;if(extra){if(!EXTRA_STATES.includes(state))return r.status(400).json({error:'Bad state'});db.extras=db.extras||[{name:'Tidal Extra',state:'soon'},{name:'CAD & Departments',state:'soon'}];const e=db.extras.find(x=>x.name===name);if(!e)return r.status(404).json({error:'Not found'});e.state=state}else{if(!COMP_STATES.includes(state))return r.status(400).json({error:'Bad state'});db.statusOv=db.statusOv||{};if(state==='auto')delete db.statusOv[name];else db.statusOv[name]=state}save();r.json({ok:true})});
 app.get('/api/stats',(q,r)=>{const S=Object.values(db.servers).filter(s=>!s.banned);r.json({servers:S.length,people:Object.keys(db.users).length,players:S.reduce((a,s)=>a+(s.live&&s.live.ok?s.live.players:0),0),moderations:S.reduce((a,s)=>a+s.cases.filter(c=>c.type!=='command').length,0)})});
 app.get('/api/feed',async(q,r)=>{const all=[];for(const s of Object.values(db.servers))if(!s.banned)for(const c of s.cases)if(c.type!=='command')all.push({...c,server:s.name});
  all.sort((a,b)=>b.at-a.at);const top=all.slice(0,10),av=await avatars(top.flatMap(c=>[c.targetId,c.staffRbx]));
@@ -292,8 +297,8 @@ const check=async()=>{if(db.maint.on&&db.maint.until&&Date.now()>db.maint.until)
  const S=Object.values(db.servers).filter(s=>!s.banned),L=S.filter(s=>s.live);
  cur=[{name:'Website',ok:true},{name:'API',ok:true},{name:'ER:LC API',ok:el.ok,ms:el.ms},{name:'Servers',ok:L.length?L.filter(s=>s.live.ok).length/L.length>=.5:true,note:`${S.length} connected`}];
  cur.forEach(c=>rec(c.name,c.ok));curAt=Date.now();save()};
-const view=()=>{const now=hr(Date.now());return{checkedAt:curAt,maintenance:db.maint.on?{message:db.maint.message,until:db.maint.until}:null,servers:Object.values(db.servers).filter(s=>!s.banned).length,
- components:cur.map(c=>{const h=db.hist[c.name]||{};const up=d=>{let u=0,n=0;for(let i=0;i<d*24;i++){const b=h[now-i];if(b){u+=b.u;n+=b.n}}return n?+(u/n*100).toFixed(2):null};const bars=[];for(let i=23;i>=0;i--){const b=h[now-i];bars.push(b?b.u/b.n:null)}return{...c,up7:up(7),up30:up(30),up90:up(90),bars}}),
+const view=()=>{const now=hr(Date.now());return{extras:db.extras||[{name:'Tidal Extra',state:'soon'},{name:'CAD & Departments',state:'soon'}],checkedAt:curAt,maintenance:db.maint.on?{message:db.maint.message,until:db.maint.until}:null,servers:Object.values(db.servers).filter(s=>!s.banned).length,
+ components:cur.map(c=>{const h=db.hist[c.name]||{};const up=d=>{let u=0,n=0;for(let i=0;i<d*24;i++){const b=h[now-i];if(b){u+=b.u;n+=b.n}}return n?+(u/n*100).toFixed(2):null};const bars=[];for(let i=23;i>=0;i--){const b=h[now-i];bars.push(b?b.u/b.n:null)}const o=(db.statusOv||{})[c.name];return{...c,ok:o?(o==='ok'?true:o==='unknown'?null:false):c.ok,manual:o||null,up7:up(7),up30:up(30),up90:up(90),bars}}),
  incidents:db.incidents.filter(i=>(i.end||Date.now())>Date.now()-14*864e5).slice(-50)}};
 app.get('/api/status',async(q,r)=>{if(!cur||Date.now()-curAt>6e4)await check();r.json(view())});
 const refreshLive=async()=>{for(const s of Object.values(db.servers)){if(s.banned||!s.keyEnc)continue;try{const i=await erlc(s,'');s.live={ok:true,players:i.CurrentPlayers,max:i.MaxPlayers,joinKey:i.JoinKey||null,at:Date.now()}}catch(e){if(e.code===429)break;s.live={...(s.live||{}),ok:false,at:Date.now()}}await new Promise(x=>setTimeout(x,400))}save()};
