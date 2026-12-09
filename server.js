@@ -229,7 +229,7 @@ app.post('/api/bot/shift',(q,r)=>{if(!E.BOT_API_KEY||q.get('x-bot-key')!==E.BOT_
  if(!['start','pause','stop'].includes(action)||!/^\d{15,21}$/.test(user))return r.status(400).json({error:'Bad request'});
  const message=doShift(s,user,action);save();r.json({message})});
 app.post('/api/servers/:id/cases',need,mine,async(q,r)=>{const{type,target,reason}=q.body;
- if(!['warn','kick','ban','note'].includes(type)||!String(target||'').trim())return r.status(400).json({error:'Type and Roblox username required'});
+ if(!['warn','kick','ban','bolo','note'].includes(type)||!String(target||'').trim())return r.status(400).json({error:'Type and Roblox username required'});
  if(q.srv.settings.requireReason&&!String(reason||'').trim())return r.status(400).json({error:'A reason is required'});
  if(/[\s,]/.test(String(target).trim())||/^(all|others)$/i.test(String(target).trim()))return r.status(400).json({error:'Enter one Roblox username'});
  const rb=await rbUser(String(target).trim());
@@ -242,7 +242,7 @@ const PERSONA={ban:['The Hammer','When you act, it sticks.'],kick:['The Bouncer'
 const yearRange=y=>[new Date(y,0,1).getTime(),new Date(y+1,0,1).getTime()];
 const tally=(arr,f)=>{const m={};arr.forEach(x=>{const k=f(x);if(k!=null&&k!=='')m[k]=(m[k]||0)+1});return Object.entries(m).sort((a,b)=>b[1]-a[1])};
 const summarize=(cases,shiftLogs,y)=>{const[a,b]=yearRange(y),inY=c=>c.at>=a&&c.at<b,cs=cases.filter(c=>inY(c)&&c.type!=='command'),cmds=cases.filter(c=>inY(c)&&c.type==='command').length;
- const types={warn:0,kick:0,ban:0,note:0};cs.forEach(c=>types[c.type]=(types[c.type]||0)+1);
+ const types={warn:0,kick:0,ban:0,bolo:0,note:0};cs.forEach(c=>types[c.type]=(types[c.type]||0)+1);
  const months=Array(12).fill(0);cs.forEach(c=>months[new Date(c.at).getMonth()]++);
  const days=Array(7).fill(0);cs.forEach(c=>days[new Date(c.at).getDay()]++);
  const hours=Array(24).fill(0);cs.forEach(c=>hours[new Date(c.at).getHours()]++);
