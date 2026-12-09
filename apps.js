@@ -48,7 +48,7 @@ app.post(B+'/forms',need,load,editor,async(q,r)=>{if(!await botIn(q.s.id))return
  if(questions.filter(x=>x.type==='photo').length>3)return err(r,'Up to 3 photo questions');
  const old=q.s.apps.find(a=>a.slug===slug);if(!old&&q.s.apps.length>=30)return err(r,'Application limit reached');
  // auto role hands out Discord permissions, so only server admins may set it
- const a={slug,title:str(b.title,80)||slug,category:str(b.category,40)||'General',private:!!b.private,open:b.open!==false,inServer:!!b.inServer,description:str(b.description,1000),multiple:!!b.multiple,needRoblox:!!b.needRoblox,cooldown:Math.min(Math.max(parseInt(b.cooldown)||0,0),365),maxLogs:b.maxLogs===''||b.maxLogs==null?'':Math.max(parseInt(b.maxLogs)||0,0),needRole:snow(b.needRole),autoRole:isAdm(q.user,q.s)?snow(b.autoRole):(old?old.autoRole:''),questions};
+ const a={slug,title:str(b.title,80)||slug,category:str(b.category,40)||'General',banner:/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]{1,200000}$/.test(b.banner)?b.banner:'',private:!!b.private,open:b.open!==false,inServer:!!b.inServer,description:str(b.description,1000),multiple:!!b.multiple,needRoblox:!!b.needRoblox,cooldown:Math.min(Math.max(parseInt(b.cooldown)||0,0),365),maxLogs:b.maxLogs===''||b.maxLogs==null?'':Math.max(parseInt(b.maxLogs)||0,0),needRole:snow(b.needRole),autoRole:isAdm(q.user,q.s)?snow(b.autoRole):(old?old.autoRole:''),questions};
  old?Object.assign(old,a):q.s.apps.push(a);save();r.json(a)});
 app.delete(B+'/forms/:slug',need,load,editor,(q,r)=>{q.s.apps=q.s.apps.filter(a=>a.slug!==q.params.slug);save();r.json({ok:true})});
 
