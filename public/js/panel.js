@@ -8,11 +8,11 @@ function switcher(anc,id,t){if(anc.querySelector('.pop'))return closePops();clos
 
 // ---------- mod panel
 async function panel(){const id=P.get('s');let s;try{s=await api('/api/servers/'+id)}catch(e){return page('servers',`<div class="card"><p class="err">${esc(e.message)}</p><a class="btn ghost" style="margin-top:12px" href="/?servers">Back to dashboard</a></div>`)}
- await srvList();let cases=[],sh={me:{start:null,total:0},board:[]},ty='warn',who=null,filter='';
+ await srvList();fxApply(s.theme);let cases=[],sh={me:{start:null,total:0},board:[]},ty='warn',who=null,filter='';
  app.innerHTML=`<div class="mp"><header class="mpbar"><a href="/?servers" class="ib" aria-label="Dashboard"><img src="/logo.png" alt="" style="width:22px"></a><div class="anc"><button class="swt" id="sw">${esc(s.name)} ${ic('chevd',15)}</button></div>
- <button class="kbtn" id="kb">${ic('search',14)}<span>Command palette</span><kbd>Ctrl K</kbd></button><div class="right" style="margin:0"><span class="ib" title="${s.players!=null?'ER:LC connected':'ER:LC not reachable'}" style="color:${s.players!=null?'var(--ok)':'var(--mu2)'}">${ic('cloud',18)}</span>${bellBtn()}${meBtn()}</div></header>
+ <button class="kbtn" id="kb">${ic('search',14)}<span>Command palette</span><kbd>Ctrl K</kbd></button><div class="right" style="margin:0"><span class="ib" title="${s.players!=null?'ER:LC connected':'ER:LC not reachable'}" style="color:${s.players!=null?'var(--ok)':'var(--mu2)'}">${ic('cloud',18)}</span><button class="ib" id="fxb" aria-label="Change background" title="Change background">${ic('sliders',18)}</button>${bellBtn()}${meBtn()}</div></header>
  <div class="mpc"><section>
-  <div class="hi"><span class="a"><img src="${dav(ME)}" alt=""><span class="dot off" id="sd"></span></span><h3>Hey, ${esc(ME.username)}!</h3><div class="anc"><button class="ib" id="pk" aria-label="More">${ic('vdots')}</button></div></div>
+  <div class="hi"><span class="a"><img src="${dav(ME)}" alt=""><span class="dot off" id="sd"></span></span><h3>Hello, ${esc(ME.username)}</h3><div class="anc"><button class="ib" id="pk" aria-label="More">${ic('vdots')}</button></div></div>
   <span class="stt" id="stt"></span><button class="btn ok lg blk" id="shb"></button>
   ${!s.premium&&s.role==='admin'?`<a class="plus" href="/?s=${id}&t=premium"><img src="/logo.png" alt=""><div><b>Want more out of Tidal?</b><p>Premium gets you a custom join code and a featured spot in Discover.</p></div><span class="pill ac">TIDAL PREMIUM</span></a>`:''}
   <h2 style="margin-top:26px">Toolbox<a href="/?s=${id}&t=${s.role==='admin'?'general':'infractions'}" class="ib" style="margin-left:auto" aria-label="Server dashboard">${ic('sliders',15)}</a></h2>
@@ -28,6 +28,7 @@ async function panel(){const id=P.get('s');let s;try{s=await api('/api/servers/'
  </section><section>
   <h2>Punishment Logs</h2><div class="lgs"><input id="ls" placeholder="Search by username (Ctrl+F)"><select id="lf" style="width:auto"><option value="">All types</option>${TYPES.map(([k,l])=>`<option value="${k}">${l}s</option>`).join('')}</select></div><div class="logl" id="lg"><p class="mu">Loading…</p></div>
  </section></div></div>`;wire();
+ {const f=$('#fxb');if(f)f.onclick=fxCycle}
  $('#sw').onclick=e=>{e.stopPropagation();switcher($('#sw').parentNode,id)};
  $('#pk').onclick=e=>{e.stopPropagation();const a=e.currentTarget.parentNode;if(a.querySelector('.pop'))return closePops();closePops();const m=document.createElement('div');m.className='pop menu';
   m.innerHTML=`<a href="/?s=${id}&t=${s.role==='admin'?'general':'infractions'}">${ic('sliders')}Server dashboard</a><a href="/?s=${id}&t=activity">${ic('clock')}Shift leaderboard</a><button id="pk1">${ic('link')}${ME.roblox?'Change':'Link'} Roblox account</button><button id="pk2">${ic('msg')}Contact Tidal staff</button><hr><a href="/?servers">${ic('grid')}All servers</a>`;
@@ -85,7 +86,7 @@ const blk=(t,d,b,f='',np)=>`<section class="blk"><div class="h"><h3>${t}</h3>${d
 const toggle=(id,on,t,d)=>`<div class="tg"><div><b>${t}</b><span>${d}</span></div><label class="sw"><input type="checkbox" id="${id}" ${on?'checked':''}><i></i></label></div>`;
 const COLORS=['#6cb6ec','#3ecf8e','#ef8a3e','#f2555a','#a78bfa','#f0b541','#e879b9','#94a3b8'];
 async function settings(){const id=P.get('s');let s;try{s=await api('/api/servers/'+id)}catch(e){return page('servers',`<div class="card"><p class="err">${esc(e.message)}</p></div>`)}
- await srvList();const adm=s.role==='admin';
+ await srvList();fxApply(s.theme);const adm=s.role==='admin';
  const S=[['general','General','sliders',1],['members','Members','users',1],['infractions','Infractions','gavel'],['activity','Activity','clock'],['erlc','ER:LC Integration','server',1],['directory','Server Directory','compass',1],['premium','Premium','crown',1]].filter(x=>adm||!x[3]);
  let t=P.get('t');if(!S.some(x=>x[0]===t))t=S[0][0];
  app.innerHTML=nav('servers')+`<div class="shell"><aside class="side"><div class="anc"><button class="sh" id="sw">${sicon(s,'xs')}<span>${esc(s.name)}</span>${ic('chevd',15)}</button></div>
@@ -100,8 +101,8 @@ async function settings(){const id=P.get('s');let s;try{s=await api('/api/server
  if(t==='general'){C.innerHTML=head('General','Configure your server settings and preferences')+
   blk('Server Name','The name of your server shown throughout Tidal',`<label class="l">Server Name<em>*</em></label><input id="nm" value="${esc(s.name)}" maxlength="60">`,`<span>Shown on your dashboard, mod panel and Discover.</span><button class="btn p xs" id="nms">Save</button>`)+
   blk('Server Icon','Synced from your Discord server when you added it',`<div style="display:flex;gap:14px;align-items:center">${sicon(s)}<div><b>${s.icon?'Using your Discord icon':'No icon on Discord'}</b><p class="mu sm">Change it in Discord, then remove and re-add to refresh.</p></div></div>`)+
-  blk('Moderation Rules','How cases behave for your staff',toggle('rr',st.requireReason,'Require a reason','Staff must write a reason on every case.'),'<span>Changes save as soon as you flip it.</span>');
-  $('#nms').onclick=()=>patch({name:$('#nm').value});$('#rr').onchange=()=>patch({settings:{requireReason:$('#rr').checked}})}
+  blk('Moderation Rules','How cases behave for your staff',toggle('rr',st.requireReason,'Require a reason','Staff must write a reason on every case.'),'<span>Changes save as soon as you flip it.</span>')+fxBlock(s);
+  $('#nms').onclick=()=>patch({name:$('#nm').value});$('#rr').onchange=()=>patch({settings:{requireReason:$('#rr').checked}});fxWire(s,patch,settings)}
  if(t==='members'){C.innerHTML=head('Members','Who can moderate this server')+
   blk('Join Code','Staff use this code to request access. You approve each one.',`<div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap"><span class="code">${esc(s.code)}</span><button class="btn ghost xs" id="cpc">${ic('copy',14)} Copy</button><button class="btn ghost xs" id="rc">New random code</button></div>${s.premium?`<div class="row" style="margin-top:14px"><div><label class="l">Custom code</label><input id="cc" placeholder="my-server"></div><button class="btn p" id="scc">Save code</button></div>`:''}`,s.premium?'<span>Custom codes: 3 to 20 letters, numbers or dashes.</span>':`<span>Custom codes come with <a href="/?s=${id}&t=premium">Premium</a>.</span>`)+
   blk(`Join Requests ${s.requests.length?`<span class="pill warn">${s.requests.length}</span>`:''}`,'People who used your join code',`<div class="ov"><table>${s.requests.map(r=>`<tr><td><b>${esc(r.username)}</b><div class="mu sm">${ago(r.at)}</div></td><td style="text-align:right;white-space:nowrap"><button class="btn ok xs" data-r="${r.uid}" data-a="approve" data-role="mod">Approve as mod</button> <button class="btn ghost xs" data-r="${r.uid}" data-a="approve" data-role="admin">As admin</button> <button class="btn dz xs" data-r="${r.uid}" data-a="deny">Deny</button></td></tr>`).join('')||'<tr><td class="none">No pending requests.</td></tr>'}</table></div>`,'',1)+
