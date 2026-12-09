@@ -14,8 +14,8 @@ async function landing(){clearTimers();const P0=pre();let tag='The next era of s
  app.innerHTML=nav('home')+`
  <section class="hero"><canvas id="sea"></canvas><div class="in"><div>
   <span class="eyebrow"><span class="pill ac">${P0?'Soon':'New'}</span>${P0?'Opening January 1st, 2027':wrapOpen()?`Wrapped ${yy()} is out for every server`:'Server discovery is live'}</span>
-  <h1>Keep your ER:LC staff <s>in sync</s>, <span>shift to shift.</span></h1>
-  <p class="lead">${esc(tag)} Log punishments, track shifts, run commands and get your server found, from one panel your whole team can use.</p>
+  <h1>The #1 ER:LC <span>moderation tool.</span></h1>
+  <p class="lead">Logs, shifts, applications and roles in one panel. Tidal Extra for free, CAD &amp; panels for free. Melonly, but better.</p>
   <div class="cta">${cta}</div>${P0?'<div class="cdown" id="cd"></div>':''}</div>
   <div class="mock" aria-hidden="true"><div class="bar">${sicon({name:'Liberty Bay RP'},'xs')}Liberty Bay RP ${ic('chevd',14)}<span class="dot on"></span><span class="mu sm" style="font-weight:600">On shift</span></div>
    <div class="cols"><div><h5>Create new log</h5><div class="inp" id="mu"></div><div class="types" id="mt"><span>Warn</span><span>Kick</span><span>Ban</span><span>Note</span></div><div class="inp" id="mr" style="height:44px;align-items:flex-start;padding-top:6px"></div><div class="go" id="mg">Submit</div>
@@ -24,7 +24,7 @@ async function landing(){clearTimers();const P0=pre();let tag='The next era of s
  </div></section>
  <div class="tick"><span class="lab"><span class="dot on"></span>LIVE</span><div class="tr" id="tk"></div></div>
  <section class="lsec"><div class="nums" id="st">${['Servers on Tidal','Staff signed up','Players in game now','Moderations logged'].map(l=>`<div><b data-n="0">0</b><span>${l}</span></div>`).join('')}</div></section>
- <section class="lsec"><header><span class="kick">// what you get</span><h2>Built around how ER:LC staff teams actually work.</h2><p>No setup wizard with twenty steps. Add your server, paste your ER:LC key, invite your team with a code.</p></header>
+ <section class="lsec"><header><h2>Built around how ER:LC staff teams actually work.</h2><p>No setup wizard with twenty steps. Add your server, paste your ER:LC key, invite your team with a code.</p></header>
   <div class="bento">
    <div class="bx c4"><h3>Shifts that count themselves</h3><p>Hit Start Shift, play, hit End. Tidal keeps the hours and builds the leaderboard for you.</p><div class="vis" style="display:flex;gap:40px;align-items:flex-end;flex-wrap:wrap"><div><span class="mu sm">Current shift</span><div class="tmr" id="bt">01:12:08</div></div><div style="flex:1;min-width:220px"><div class="wk">${[40,62,30,80,55,96,70].map((v,i)=>`<i class="${i===5?'t':''}" style="height:${v}%"></i>`).join('')}</div><div class="wk-l">${['M','T','W','T','F','S','S'].map(d=>`<span>${d}</span>`).join('')}</div></div></div></div>
    <div class="bx c2"><h3>Get found</h3><p>List your server in Discover with tags, a blurb and your join code.</p><div class="vis fan">${[['#3ecf8e','Harbor County'],['#6cb6ec','Liberty Bay RP'],['#ef8a3e','Ridgeway Sheriffs']].map(([c,n],i)=>`<div class="fc" style="left:${i*34}px;top:${i*6}px;z-index:${i}"><i style="background:${c}33">${waveSvg(c,.35)}</i><b>${n}</b><small>${[21,34,12][i]} in game</small></div>`).join('')}</div></div>
@@ -32,8 +32,12 @@ async function landing(){clearTimers();const P0=pre();let tag='The next era of s
    <div class="bx c2"><h3>Talk to us in one tap</h3><p>The chat button reaches a real Tidal staff member.</p><div class="vis cmini"><div class="bub me">Our join requests stopped showing up?</div><div class="bub them"><span class="by">Tidal staff</span>Looking now. Can you send your server ID?</div></div></div>
    <div class="bx c2"><h3>Status you can check</h3><p>Every system, every hour, in public.</p><div class="vis"><div class="upm">${Array.from({length:24},(_,i)=>`<i class="${i===9?'y':''}"></i>`).join('')}</div><div class="bl" style="margin-top:6px"><span>24h ago</span><span>Now</span></div></div></div>
   </div></section>
- <section class="lsec" id="dsec"><header><span class="kick">// discover</span><h2>Servers worth joining tonight.</h2><p>Communities that run on Tidal and chose to be listed.</p></header><div class="disc-row" id="dr"></div><div style="margin-top:18px"><a class="btn ghost" href="/?discover">Browse every server ${ic('arrow')}</a></div></section>
- <section class="lsec"><header><span class="kick">// questions</span><h2>Things people ask us.</h2></header>
+ <section class="lsec" id="dsec"><header><h2>Servers worth joining tonight.</h2><p>Communities that run on Tidal and chose to be listed.</p></header><div class="disc-row" id="dr"></div><div style="margin-top:18px"><a class="btn ghost" href="/?discover">Browse every server ${ic('arrow')}</a></div></section>
+ <section class="lsec" id="pr"><header><h2>Simple pricing</h2><p>Everything you need is free. Premium is for servers that want more.</p></header>
+  <div class="prg"><div class="card"><h3>Free</h3><b class="pn">$0</b><ul>${['Punishment logs and Ban BOLOs','Shifts and leaderboard','Applications and roles','ER:LC commands and logs','Tidal Extra and CAD &amp; panels'].map(x=>`<li>${ic('check',15)}${x}</li>`).join('')}</ul></div>
+  <div class="card on"><h3>Premium</h3><b class="pn">$3.99<small> / month</small></b><ul>${['Crown on your server','Anticheat','Top spot in Discover','Extra+ (Staff Management App)','CAD &amp; Departments upgrade','Panel customization'].map(x=>`<li>${ic('check',15)}${x}</li>`).join('')}</ul></div></div></section>
+ <section class="lsec" id="psec"><div class="peo"><div><h2>People on Tidal</h2><p class="mu" id="pc"></p></div><div class="hm-av" id="pa"></div>${ME?'':`<a class="btn ghost" href="${loginUrl()}">${discord(14)} Join them</a>`}</div></section>
+ <section class="lsec"><header><h2>Things people ask us.</h2></header>
   ${[['Is Tidal free?','Yes. Every core feature is free. Premium is $3.99 a month per server and adds extras like a custom join code and a featured spot in Discover.'],
      ['What do you do with my ER:LC server key?','It is stored encrypted and only used to talk to the ER:LC API (erlc.gg) for your own server: reading players and logs, and sending the commands your staff run.'],
      ['Who can see our moderation logs?','Your server\'s staff. The public ticker on this page only shows half-hidden player names, never reasons.'],
@@ -42,6 +46,7 @@ async function landing(){clearTimers();const P0=pre();let tag='The next era of s
     .map(([q,a])=>`<details class="fq"><summary>${q}${ic('plus',18)}</summary><p>${a}</p></details>`).join('')}</section>
  <section class="endcta"><div>${waveSvg('#6cb6ec',.15).replace('<svg','<svg class="wv"')}<h2>${P0?'Be there when the tide comes in.':'Your staff team, finally on the same page.'}</h2><div class="cta" style="display:flex;gap:10px;position:relative">${cta}</div></div></section>`+foot();
  wire();waves($('#sea'));if(P0)countdown();mockLoop();shiftTick();
+ api('/api/people').then(p=>{$('#pc').textContent=`${num(p.count)} Discord ${p.count===1?'account has':'accounts have'} signed in.`;$('#pa').innerHTML=p.recent.map(u=>`<img src="${dav(u)}" alt="" loading="lazy">`).join('')}).catch(()=>{const s=$('#psec');if(s)s.remove()});
  api('/api/stats').then(s=>{$$('#st b').forEach((b,i)=>{b.dataset.n=[s.servers,s.people,s.players,s.moderations][i]});const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){$$('#st b').forEach(countUp);io.disconnect()}}));io.observe($('#st'))}).catch(()=>{});
  api('/api/feed').then(f=>{const it=f.length?f.map(x=>`<span class="ti"><img src="${esc(x.targetAv||'')}" alt="" onerror="this.removeAttribute('src')"><b>${esc(x.target)}</b><span class="pill t-${esc(x.type)}">${esc(x.type)}</span><small>on ${esc(x.server)} · ${ago(x.at)}</small></span>`)
   :['Shifts tracked to the second','Kicks and bans sent straight to the game','Join codes for your whole staff team','Server discovery is open','Wrapped every December 1st'].map(t=>`<span class="ti">${ic('wave',15)}${t}</span>`);
