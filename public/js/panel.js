@@ -90,6 +90,7 @@ async function settings(){const id=P.get('s');let s;try{s=await api('/api/server
  let t=P.get('t');if(!S.some(x=>x[0]===t))t=S[0][0];
  app.innerHTML=nav('servers')+`<div class="shell"><aside class="side"><div class="anc"><button class="sh" id="sw">${sicon(s,'xs')}<span>${esc(s.name)}</span>${ic('chevd',15)}</button></div>
   <a href="/?s=${id}">${ic('panel')}Mod panel</a><div class="grp">Server</div>${S.map(([k,l,i])=>`<a class="${k===t?'on':''}" href="/?s=${id}&t=${k}">${ic(i)}${l}${k==='members'&&s.requests&&s.requests.length?`<span class="badge">${s.requests.length}</span>`:''}</a>`).join('')}
+  ${adm?`<a href="/applications/${id}/manage">${ic('file')}Applications</a><a href="/applications/${id}/roles">${ic('key')}Roles</a>`:''}
   ${wrapOpen()?`<a href="/?wrapped&s=${id}" style="color:#ffb3a7">${ic('gift').replace('class="i"','class="i" style="color:var(--coral)"')}Wrapped ${yy()}</a>`:''}
   <div class="bot"><a href="/?servers">${ic('grid')}All servers</a></div></aside><main class="cnt" id="cnt"></main></div>`;wire();
  $('#sw').onclick=e=>{e.stopPropagation();switcher($('#sw').parentNode,id,t)};
