@@ -1,7 +1,7 @@
 // Mod panel (three columns, full screen) and the server dashboard with a sidebar.
 const ERL=(id,w)=>api(`/api/servers/${id}/erlc/${w}`);
 const nm=x=>esc(String(x||'').split(':')[0]);
-const TYPES=[['warn','Warn'],['kick','Kick'],['ban','Ban'],['note','Note']];
+const TYPES=[['warn','Warn'],['kick','Kick'],['ban','Ban'],['bolo','Ban BOLO'],['note','Note']];
 async function srvList(){if(!SRV)try{SRV=(await api('/api/servers')).servers}catch{SRV=[]}return SRV}
 function switcher(anc,id,t){if(anc.querySelector('.pop'))return closePops();closePops();const m=document.createElement('div');m.className='pop menu';m.style.left='0';m.style.right='auto';
  m.innerHTML=SRV.map(s=>`<a href="/?s=${s.id}${t?'&t='+(s.role==='admin'?t:'infractions'):''}">${sicon(s,'xs')}<span style="flex:1">${esc(s.name)}</span>${s.id===id?ic('check',14):''}</a>`).join('')+`<hr><a href="/?servers">${ic('grid')}All servers</a>`;anc.appendChild(m)}
@@ -27,7 +27,7 @@ async function panel(){const id=P.get('s');let s;try{s=await api('/api/servers/'
   <button class="btn p blk lg" id="sb"></button><p class="hint" style="text-align:center">Kicks and bans are also sent to the game. Ctrl+Enter to submit.</p><p class="err" id="ce"></p></div>
   <div class="keys" id="ky"><div><span>Focus user</span><kbd>Ctrl I</kbd></div><div><span>Search logs</span><kbd>Ctrl F</kbd></div><div><span>Command palette</span><kbd>Ctrl K</kbd></div></div>
  </section><section>
-  <h2>Punishment Logs</h2><div class="lgs"><input id="ls" placeholder="Search by username (Ctrl+F)"><select id="lf" style="width:auto"><option value="">All types</option>${TYPES.map(([k,l])=>`<option value="${k}">${l}s</option>`).join('')}</select></div><div class="logl" id="lg"><p class="mu">Loading…</p></div>
+  <h2>Punishment Logs</h2><div class="lgs"><input id="ls" placeholder="Search by username (Ctrl+F)"></div><div class="logl" id="lg"><p class="mu">Loading…</p></div>
  </section></div></div>`;wire();
  {const f=$('#fxb');if(f)f.onclick=fxCycle}
  $('#sw').onclick=e=>{e.stopPropagation();switcher($('#sw').parentNode,id)};
@@ -43,11 +43,11 @@ async function panel(){const id=P.get('s');let s;try{s=await api('/api/servers/'
  $('#shb').onclick=async()=>{const on=!!sh.me.start;try{sh=await api(`/api/servers/${id}/shift`,{method:'POST',body:{action:on?'end':'start'}});paintShift();toast(on?'Shift ended. Nice work.':'Shift started')}catch(e){toast(e.message,'bad')}};
  const tick=setInterval(()=>{if(!$('#stt'))return clearInterval(tick);if(sh.me.start||sh.board.some(x=>x.on))paintShift()},1000);
  // logs
- const paintLogs=()=>{const q=$('#ls').value.toLowerCase(),f=$('#lf').value,L=cases.filter(c=>(!f||c.type===f)&&(!q||c.target.toLowerCase().includes(q)||String(c.reason).toLowerCase().includes(q)||c.by.toLowerCase().includes(q)));
+ const paintLogs=()=>{const q=$('#ls').value.toLowerCase(),f='',L=cases.filter(c=>(!f||c.type===f)&&(!q||c.target.toLowerCase().includes(q)||String(c.reason).toLowerCase().includes(q)||c.by.toLowerCase().includes(q)));
   $('#lg').innerHTML=L.slice(0,100).map(c=>`<div class="lgi" data-u="${esc(c.target)}">${av(c.targetAv)}<div class="tx"><b>${esc(c.target)}</b><p>${esc(c.reason||'No reason given')}</p><small>by ${esc(c.by)} · ${ago(c.at)}</small></div><span class="pill t-${c.type}">${c.type}</span></div>`).join('')||`<p class="mu" style="padding:20px 4px">${cases.length?'No logs match.':'No punishments logged yet. They show up here as your team works.'}</p>`;
   $$('.lgi').forEach(e=>e.onclick=()=>{$('#u').value=e.dataset.u;lookup()})};
  const loadLogs=async()=>{try{cases=await api(`/api/servers/${id}/cases`);paintLogs()}catch(e){$('#lg').innerHTML=`<p class="err">${esc(e.message)}</p>`}};
- $('#ls').oninput=paintLogs;$('#lf').onchange=paintLogs;
+ $('#ls').oninput=paintLogs;
  // create log
  const paintType=()=>{$$('#ts button').forEach(b=>b.classList.toggle('on',b.dataset.ty===ty));$('#sb').textContent=`Log ${ty}${who?' for '+who.name:''}`};
  $$('#ts button').forEach(b=>b.onclick=()=>{ty=b.dataset.ty;paintType()});
