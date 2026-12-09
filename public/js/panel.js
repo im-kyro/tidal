@@ -86,16 +86,18 @@ async function logsModal(id){const m=modal('Server logs','',{wide:1});let tab='j
 const blk=(t,d,b,f='',np)=>`<section class="blk"><div class="h"><h3>${t}</h3>${d?`<p>${d}</p>`:''}</div><div class="b ${np?'np':''}">${b}</div><div class="f">${f||'&nbsp;'}</div></section>`;
 const toggle=(id,on,t,d)=>`<div class="tg"><div><b>${t}</b><span>${d}</span></div><label class="sw"><input type="checkbox" id="${id}" ${on?'checked':''}><i></i></label></div>`;
 const COLORS=['#6cb6ec','#3ecf8e','#ef8a3e','#f2555a','#a78bfa','#f0b541','#e879b9','#94a3b8'];
+const srvTabs=s=>{const adm=s.role==='admin';return[['general','General','sliders',1],['members','Members','users',1],['infractions','Infractions','gavel'],['activity','Activity','clock'],['applications','Applications','file'],['roles','Roles','key',1],['erlc','ER:LC Integration','server',1],['directory','Server Directory','compass',1],['premium','Premium','crown',1]].filter(x=>adm||!x[3])};
+function serverShell(s,id,t,inner=''){const H=k=>k==='applications'?`/applications/${id}/manage`:k==='roles'?`/applications/${id}/roles`:`/?s=${id}&t=${k}`;
+ app.innerHTML=nav('servers')+`<div class="shell"><aside class="side"><div class="anc"><button class="sh" id="sw">${sicon(s,'xs')}<span>${esc(s.name)}</span>${ic('chevd',15)}</button></div>
+  <a href="/?s=${id}">${ic('panel')}Mod panel</a><div class="grp">Server</div>${srvTabs(s).map(([k,l,i])=>`<a class="${k===t?'on':''}" href="${H(k)}">${ic(i)}${l}${k==='members'&&s.requests&&s.requests.length?`<span class="badge">${s.requests.length}</span>`:''}</a>`).join('')}
+  ${wrapOpen()?`<a href="/?wrapped&s=${id}" style="color:#ffb3a7">${ic('gift').replace('class="i"','class="i" style="color:var(--coral)"')}Wrapped ${yy()}</a>`:''}
+  <div class="bot"><a href="/?servers">${ic('grid')}All servers</a></div></aside><main class="cnt" id="cnt">${inner}</main></div>`;wire();
+ $('#sw').onclick=e=>{e.stopPropagation();switcher($('#sw').parentNode,id,t)}}
 async function settings(){const id=P.get('s');let s;try{s=await api('/api/servers/'+id)}catch(e){return page('servers',`<div class="card"><p class="err">${esc(e.message)}</p></div>`)}
  await srvList();fxApply(s.theme);const adm=s.role==='admin';
- const S=[['general','General','sliders',1],['members','Members','users',1],['infractions','Infractions','gavel'],['activity','Activity','clock'],['erlc','ER:LC Integration','server',1],['directory','Server Directory','compass',1],['premium','Premium','crown',1]].filter(x=>adm||!x[3]);
+ const S=srvTabs(s);
  let t=P.get('t');if(!S.some(x=>x[0]===t))t=S[0][0];
- app.innerHTML=nav('servers')+`<div class="shell"><aside class="side"><div class="anc"><button class="sh" id="sw">${sicon(s,'xs')}<span>${esc(s.name)}</span>${ic('chevd',15)}</button></div>
-  <a href="/?s=${id}">${ic('panel')}Mod panel</a><div class="grp">Server</div>${S.map(([k,l,i])=>`<a class="${k===t?'on':''}" href="/?s=${id}&t=${k}">${ic(i)}${l}${k==='members'&&s.requests&&s.requests.length?`<span class="badge">${s.requests.length}</span>`:''}</a>`).join('')}
-  ${adm?`<a href="/applications/${id}/manage">${ic('file')}Applications</a><a href="/applications/${id}/roles">${ic('key')}Roles</a>`:''}
-  ${wrapOpen()?`<a href="/?wrapped&s=${id}" style="color:#ffb3a7">${ic('gift').replace('class="i"','class="i" style="color:var(--coral)"')}Wrapped ${yy()}</a>`:''}
-  <div class="bot"><a href="/?servers">${ic('grid')}All servers</a></div></aside><main class="cnt" id="cnt"></main></div>`;wire();
- $('#sw').onclick=e=>{e.stopPropagation();switcher($('#sw').parentNode,id,t)};
+ serverShell(s,id,t);
  const C=$('#cnt'),head=(a,b)=>`<header><h1>${a}</h1><p>${b}</p></header>`;
  const patch=async(body,msg='Saved')=>{try{await api('/api/servers/'+id,{method:'PATCH',body});toast(msg);return true}catch(e){toast(e.message,'bad');return false}};
  const st=s.settings;
