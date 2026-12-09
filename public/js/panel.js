@@ -11,9 +11,10 @@ async function panel(){const id=P.get('s');let s;try{s=await api('/api/servers/'
  await srvList();fxApply(s.theme);let cases=[],sh={me:{start:null,total:0},board:[]},ty='warn',who=null,filter='';
  app.innerHTML=`<div class="mp"><header class="mpbar"><a href="/?servers" class="ib" aria-label="Dashboard"><img src="/logo.png" alt="" style="width:22px"></a><div class="anc"><button class="swt" id="sw">${esc(s.name)} ${ic('chevd',15)}</button></div>
  <button class="kbtn" id="kb">${ic('search',14)}<span>Command palette</span><kbd>Ctrl K</kbd></button><div class="right" style="margin:0"><span class="ib" title="${s.players!=null?'ER:LC connected':'ER:LC not reachable'}" style="color:${s.players!=null?'var(--ok)':'var(--mu2)'}">${ic('cloud',18)}</span><button class="ib" id="fxb" aria-label="Change background" title="Change background">${ic('sliders',18)}</button>${bellBtn()}${meBtn()}</div></header>
+ <div class="hero"><div class="hi"><span class="a"><img src="${dav(ME)}" alt=""><span class="dot off" id="sd"></span></span><div><small>Welcome back</small><h3>Hello, ${esc(ME.username)}</h3></div></div>
+  <div class="hmeta"><span class="stt" id="stt"></span><span class="chip">${ic('cloud',13)} ${s.players!=null?s.players+' in game':'Game offline'}</span><span class="chip" id="hs"></span></div>
+  <div class="hact"><button class="btn ok lg" id="shb"></button><div class="anc"><button class="ib" id="pk" aria-label="More">${ic('vdots')}</button></div></div></div>
  <div class="mpc"><section>
-  <div class="hi"><span class="a"><img src="${dav(ME)}" alt=""><span class="dot off" id="sd"></span></span><h3>Hello, ${esc(ME.username)}</h3><div class="anc"><button class="ib" id="pk" aria-label="More">${ic('vdots')}</button></div></div>
-  <span class="stt" id="stt"></span><button class="btn ok lg blk" id="shb"></button>
   ${!s.premium&&s.role==='admin'?`<a class="plus" href="/?s=${id}&t=premium"><img src="/logo.png" alt=""><div><b>Want more out of Tidal?</b><p>Premium gets you a custom join code and a featured spot in Discover.</p></div><span class="pill ac">TIDAL PREMIUM</span></a>`:''}
   <h2 style="margin-top:26px">Toolbox<a href="/?s=${id}&t=${s.role==='admin'?'general':'infractions'}" class="ib" style="margin-left:auto" aria-label="Server dashboard">${ic('sliders',15)}</a></h2>
   <div class="tbx"><button class="tb1" id="tp">${ic('users',15)} Players</button><button class="tb2" id="ta">${ic('term',15)} Actions</button><button class="tb3" id="tl">${ic('list',15)} Server logs</button><button class="tb4" id="tv">${ic('clock',15)} Activity</button></div>
@@ -37,7 +38,7 @@ async function panel(){const id=P.get('s');let s;try{s=await api('/api/servers/'
  const paintShift=()=>{const on=!!sh.me.start,ms=on?Date.now()-sh.me.start:0;$('#sd').className='dot '+(on?'on':'off');
   $('#stt').innerHTML=`<span class="dot ${on?'on':'off'}" style="box-shadow:none"></span>${on?'On shift':'Offline'} <span class="mono">· ${on?clock(ms):dur(sh.me.total||0)+' total'}</span>`;
   const b=$('#shb');b.className='btn lg blk '+(on?'bad':'ok');b.innerHTML=on?`${ic('stop',15)} End Shift`:`${ic('play',15)} Start Shift`;
-  $('#os').innerHTML=sh.board.filter(x=>x.on).map(x=>`<div><span class="dot on"></span>${esc(x.username)}<small>${clock(Date.now()-x.start)}</small></div>`).join('')||'<p class="mu sm">Nobody is on shift.</p>'};
+  $('#hs').innerHTML=`${ic('users',13)} ${sh.board.filter(x=>x.on).length} on shift`;$('#os').innerHTML=sh.board.filter(x=>x.on).map(x=>`<div><span class="dot on"></span>${esc(x.username)}<small>${clock(Date.now()-x.start)}</small></div>`).join('')||'<p class="mu sm">Nobody is on shift.</p>'};
  const loadShift=async()=>{try{sh=await api(`/api/servers/${id}/shifts`);paintShift()}catch{}};
  $('#shb').onclick=async()=>{const on=!!sh.me.start;try{sh=await api(`/api/servers/${id}/shift`,{method:'POST',body:{action:on?'end':'start'}});paintShift();toast(on?'Shift ended. Nice work.':'Shift started')}catch(e){toast(e.message,'bad')}};
  const tick=setInterval(()=>{if(!$('#stt'))return clearInterval(tick);if(sh.me.start||sh.board.some(x=>x.on))paintShift()},1000);
