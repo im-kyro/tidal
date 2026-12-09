@@ -152,7 +152,7 @@ app.get('/api/files/:n',(q,r)=>{const t=db.files[q.params.n];t===undefined?r.sta
 app.post('/api/me/roblox',need,async(q,r)=>{const n=String(q.body.name||'').trim();if(!/^\w{3,20}$/.test(n))return r.status(400).json({error:'Enter a valid Roblox username'});
  const u=await rbUser(n);if(!u)return r.status(404).json({error:'Roblox user not found'});q.user.roblox=u;save();r.json(u)});
 // ---- servers
-const sv=(s,u)=>({id:s.id,name:s.name,icon:s.icon||null,onShift:onShift(s),dir:s.dir,ownerId:s.ownerId,premium:!!active(s),premiumUntil:s.premiumUntil||0,banned:!!s.banned,banReason:s.banReason||'',role:u?roleOf(u,s):null,players:s.live&&s.live.ok?s.live.players:null,max:s.live?s.live.max:null,hasKey:!!s.keyEnc,settings:s.settings});
+const sv=(s,u)=>({id:s.id,name:s.name,icon:s.icon||null,onShift:onShift(s),dir:s.dir,ownerId:s.ownerId,premium:!!active(s),premiumUntil:s.premiumUntil||0,banned:!!s.banned,banReason:s.banReason||'',role:u?roleOf(u,s):null,players:s.live&&s.live.ok?s.live.players:null,max:s.live?s.live.max:null,hasKey:!!s.keyEnc,settings:s.settings,theme:active(s)&&s.theme?s.theme:null});
 const mine=(q,r,n)=>{const s=db.servers[q.params.id];if(!s)return r.status(404).json({error:'Server not found'});
  if(!roleOf(q.user,s))return r.status(403).json({error:'You are not a member of this server'});
  if(s.banned)return r.status(403).json({error:'This server is banned from Tidal: '+(s.banReason||'no reason given')});q.srv=s;n()};
@@ -173,6 +173,7 @@ app.get('/api/servers/:id',need,mine,withRole,(q,r)=>{const s=q.srv,o=sv(s,q.use
  if(q.role==='admin'){o.code=s.code;o.requests=s.requests;o.members=Object.entries(s.members).map(([id,m])=>({id,role:m.role,username:(db.users[id]||{}).username||id,owner:id===s.ownerId}))}r.json(o)});
 app.patch('/api/servers/:id',need,mine,withRole,sadm,(q,r)=>{const b=q.body,s=q.srv;if(typeof b.name==='string'&&b.name.trim())s.name=b.name.slice(0,60);
  if(typeof b.erlcKey==='string'&&b.erlcKey.trim())s.keyEnc=enc(b.erlcKey.trim());
+ if(b.theme!==undefined){if(!active(s))return r.status(403).json({error:'Custom themes need Premium'});const t=b.theme;s.theme=t?{color:/^#[0-9a-f]{6}$/i.test(t.color)?t.color:'#6cb6ec',image:/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]{1,200000}$/.test(t.image)?t.image:'',dim:Math.min(Math.max(+t.dim||0,0),90)}:null}
  if(b.settings)for(const k of Object.keys(s.settings))if(k in b.settings)s.settings[k]=typeof s.settings[k]==='boolean'?!!b.settings[k]:String(b.settings[k]).slice(0,100);
  if(b.resetCode)s.code=genCode();
  if(b.dir){const d=b.dir,o=s.dir;if('listed'in d)o.listed=!!d.listed;if(typeof d.desc==='string')o.desc=d.desc.trim().slice(0,240);
