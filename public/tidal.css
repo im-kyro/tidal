@@ -455,3 +455,9 @@ body[data-bg=water] #bgfx{background:#031c33}
 #bgfx.photo:after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(3,14,26,.25),rgba(3,14,26,.45))}
 /* menus: hero must not cover the open More menu */
 .hero{position:relative;z-index:40}.mpc{position:relative;z-index:1}
+
+/* status page: black */
+body.blkpg{--bg:#000;--s1:#0a0b0d;--s2:#111316;--s3:#181b1f;--ln:#1c1f24;--ln2:#2a2e35;background:#000}
+body.blkpg .top{background:#000}
+.t-bolo{color:#ffb454;background:rgba(255,180,84,.13)}
+.tsel button.on.t-bolo{background:#ffb454;color:#2a1700}
