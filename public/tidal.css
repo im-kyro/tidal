@@ -450,3 +450,8 @@ body[data-bg=water] #bgfx{background:#031c33}
 .mpl{display:flex;gap:2px;margin-left:6px}.mpl a{display:flex;align-items:center;gap:7px;padding:7px 11px;border-radius:10px;color:var(--tx2);font-weight:600;font-size:13.5px}.mpl a:hover{background:var(--s2);color:var(--tx)}
 .mpbar .kbtn{min-width:min(300px,22vw)}
 @media(max-width:1250px){.mpl a span{display:none}}@media(max-width:700px){.mpl{display:none}}
+/* real ocean photo: CC0, Sebastian Voortman via Pexels */
+#bgfx.photo{background:#06121f url(/ocean.jpg) center bottom/cover no-repeat}
+#bgfx.photo:after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(3,14,26,.25),rgba(3,14,26,.45))}
+/* menus: hero must not cover the open More menu */
+.hero{position:relative;z-index:40}.mpc{position:relative;z-index:1}
