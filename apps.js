@@ -35,7 +35,7 @@ const B='/api/apps/:sid';
 
 app.get(B,load,async(q,r)=>{const s=q.s,u=q.user,ed=!!u&&can(u,s,'applications'),ad=isAdm(u,s),bot=await botIn(s.id);
  r.json({name:s.name,bot,invite:`https://discord.com/oauth2/authorize?client_id=${CID}&scope=bot%20applications.commands&permissions=268435456&guild_id=${s.id}&disable_guild_select=true`,
-  editor:ed,admin:ad,apps:s.apps.filter(a=>ed||(!a.private&&a.open)),
+  editor:ed,admin:ad,theme:active(s)&&s.theme?s.theme:null,apps:s.apps.filter(a=>ed||(!a.private&&a.open)),
   subs:ad?s.subs.slice().reverse():[],roles:ad?s.roles:[],limit:active(s)?30:10,perms:PERMS,
   discordRoles:ed?((await cached(`/guilds/${s.id}/roles`))||[]).filter(x=>x.name!=='@everyone'&&!x.managed).map(x=>({id:x.id,name:x.name})):[],
   members:ad?Object.entries(s.members).filter(([,m])=>m.role!=='admin').map(([id,m])=>({id,name:(db.users[id]||{}).username||id,tidalRole:m.tidalRole||''})):[]})});
