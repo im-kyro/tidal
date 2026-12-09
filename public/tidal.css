@@ -461,3 +461,17 @@ body.blkpg{--bg:#000;--s1:#0a0b0d;--s2:#111316;--s3:#181b1f;--ln:#1c1f24;--ln2:#
 body.blkpg .top{background:#000}
 .t-bolo{color:#ffb454;background:rgba(255,180,84,.13)}
 .tsel button.on.t-bolo{background:#ffb454;color:#2a1700}
+
+/* ocean photo needs to beat the water rule */
+body[data-bg=water] #bgfx.photo{background:#06121f url(/ocean.jpg) center bottom/cover no-repeat}
+/* checkboxes as small switches */
+.chk input[type=checkbox],.apw input[type=checkbox]{appearance:none;-webkit-appearance:none;flex:none;width:34px;height:20px;margin:0;border-radius:99px;border:1px solid var(--ln2);background:var(--s3);position:relative;cursor:pointer;transition:background .18s,border-color .18s}
+.chk input[type=checkbox]::after,.apw input[type=checkbox]::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--tx2);transition:transform .18s,background .18s}
+.chk input[type=checkbox]:checked,.apw input[type=checkbox]:checked{background:var(--ac);border-color:var(--ac)}
+.chk input[type=checkbox]:checked::after,.apw input[type=checkbox]:checked::after{transform:translateX(14px);background:var(--ink)}
+.chk input[type=checkbox]:focus-visible,.apw input[type=checkbox]:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.rr .line{justify-content:flex-start;gap:10px 22px}.rr .line .chk{min-width:210px}
+/* calmer look: flat buttons, no glow */
+body.sv .btn.p,body.sv .btn.ok{background:var(--ac);box-shadow:none}
+body.sv .btn.p:hover,body.sv .btn.ok:hover{background:#b3dfff}
+.hero{background:rgba(10,22,36,.6)}
