@@ -6,12 +6,12 @@ const card=(h,c='')=>`<section class="card f ${c}">${h}</section>`;
 const field=(id,label,v='',type='text')=>`<div><label class="l" for="${id}">${label}</label><input id="${id}" type="${type}" value="${esc(v)}"></div>`;
 const banner=a=>a.banner?`<img class="ban" src="${esc(a.banner)}" alt="">`:'';
 const QT=[['short','Short text'],['long','Long text'],['yesno','Yes or no'],['date','Date'],['photo','Photo']];
-// same sidebar as the server dashboard
-function frame(sid,d,on,title,sub,body){fxApply(d.theme);const a=(h,i,l,k)=>`<a class="${k===on?'on':''}" href="${h}">${ic(i)}${l}</a>`;
- app.innerHTML=nav('servers')+`<div class="shell"><aside class="side"><div class="sh">${esc(d.name)}</div>${a(`/servers/${sid}`,'panel','Mod panel')}<div class="grp">Server</div>${d.admin?a(`/servers/${sid}/general`,'sliders','General')+a(`/servers/${sid}/members`,'users','Members'):''}${a(`/applications/${sid}/manage`,'file','Applications','apps')}${d.admin?a(`/applications/${sid}/roles`,'key','Roles','roles'):''}<div class="bot">${a('/servers','grid','All servers')}</div></aside><main class="cnt"><header><h1>${title}</h1><p>${sub}</p></header>${body}</main></div>`;wire()}
+// the full server dashboard sidebar, so nothing disappears
+function frame(sid,d,on,title,sub,body){fxApply(d.theme);serverShell(window._S,sid,on==='apps'?'applications':on);$('#cnt').innerHTML=`<header><h1>${title}</h1><p>${sub}</p></header>`+body}
 async function applications(sid,slug){const B='/api/apps/'+sid;
  try{if(slug&&slug!=='manage'&&slug!=='roles')return await applyForm(B,slug);
   const d=await api(B);
+  if(slug==='manage'||slug==='roles'){window._S=await api('/api/servers/'+sid);await srvList()}
   if(!slug){const cats=[...new Set(d.apps.map(a=>a.category))];return page('',`<div class="apw">${card(`<h1>${esc(d.name)}</h1><p class="mu">Applications</p>`,'top-card')}${cats.map(c=>`<h3>${esc(c)}</h3>${d.apps.filter(a=>a.category===c).map(a=>card(`${banner(a)}<div class="line"><b>${esc(a.title)}</b><a class="btn p xs" href="/applications/${sid}/${a.slug}">${a.open?'Apply':'Closed'}</a></div>`)).join('')}`).join('')||card('<p class="mu">No applications are open.</p>')}${d.editor?`<a class="btn ghost" href="/applications/${sid}/manage">Manage applications</a>`:''}</div>`)}
   if(!d.editor)return page('',ME?'<p>You do not have access.</p>':`<p><a class="btn p" href="${loginUrl()}">Sign in</a></p>`);
   if(!d.bot)return frame(sid,d,'apps','Finish server setup','Add the Tidal bot to your Discord server, then reload.',`<a class="btn p" href="${esc(d.invite)}">${discord(14)} Add the bot</a>`);
