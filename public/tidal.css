@@ -397,12 +397,12 @@ body.sv :is(.seg,.seg button,.seg a,.kbtn,.tbx button){border-radius:12px}
 body.sv :is(input:not([type=checkbox],[type=range],[type=color]),select,textarea){border-radius:12px;background:rgba(5,12,20,.5);border:1px solid var(--ln2)}
 .hi h3{font-size:26px;font-weight:800;letter-spacing:-.02em;background:linear-gradient(90deg,#fff 10%,#8fd0ff);-webkit-background-clip:text;background-clip:text;color:transparent}
 .thms{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}.thm{display:flex;flex-direction:column;gap:8px;padding:8px;border-radius:14px;border:1px solid var(--ln2);background:transparent;color:var(--tx);font-weight:700;cursor:pointer}.thm.on{border-color:var(--ac);background:var(--acs)}
-.thm .pv{height:64px;border-radius:9px}.pv.tidal{background:radial-gradient(circle at 20% 0,#4a9ad8,#07111c 70%)}.pv.globs{background:radial-gradient(circle at 25% 30%,#4fa8e8,transparent 45%),radial-gradient(circle at 75% 60%,#8b6cf0,transparent 45%),#07111c}.pv.water{background:linear-gradient(#06182a,#0d5f86)}.pv.custom{background:linear-gradient(135deg,var(--ac),#07111c)}
+.thm .pv{height:64px;border-radius:9px}.pv.tidal{background:linear-gradient(180deg,#0a1f3d,#050f24)}.pv.globs{background:radial-gradient(circle at 25% 30%,#4fa8e8,transparent 45%),radial-gradient(circle at 75% 60%,#8b6cf0,transparent 45%),#07111c}.pv.water{background:linear-gradient(#06182a,#0d5f86)}.pv.custom{background:linear-gradient(135deg,var(--ac),#07111c)}
 .cust{margin-top:16px;padding-top:14px;border-top:1px solid var(--ln);display:flex;flex-direction:column;gap:10px}
 @media(prefers-reduced-motion:reduce){#bgfx *,#app>*{animation:none!important}}
 
-/* tidal: plain light blue */
-body[data-bg=tidal] #bgfx{background:linear-gradient(180deg,#bfe5ff,#8fd0ff 55%,#6cb9f2)}
+/* tidal: plain dark blue */
+body[data-bg=tidal] #bgfx{background:linear-gradient(180deg,#0a1f3d,#081833 55%,#050f24)}
 /* globs: random organic blobs (placed by fx.js) */
 @keyframes morph{0%,100%{border-radius:58% 42% 61% 39%/45% 55% 45% 55%}50%{border-radius:40% 60% 38% 62%/60% 40% 60% 40%}}
 body[data-bg=globs] #bgfx{background:#0b0f1d}
@@ -437,3 +437,16 @@ body.sv .osl>div{padding:8px 12px;border-radius:12px;background:rgba(5,12,20,.4)
 body.sv .tsel button{border-radius:99px}
 body.sv .keys{border-radius:14px}
 @media(max-width:1100px){.mp{height:auto;overflow:visible}.hero{padding:20px}.hero .hi h3{font-size:30px}}
+
+/* ocean */
+body[data-bg=water] #bgfx{background:#031c33}
+#bgfx .sky{position:absolute;left:0;right:0;top:0;height:40%;background:radial-gradient(500px 220px at 62% 100%,#fff0cf,transparent 70%),linear-gradient(#5aa3d6,#bfe0f2 85%,#f6e4c8)}
+#bgfx .sea{position:absolute;inset:0}
+#bgfx .haze{position:absolute;left:0;right:0;top:30%;height:14%;background:linear-gradient(transparent,rgba(246,228,200,.55) 55%,transparent)}
+#bgfx.photo{background:#031c33 url(/ocean.jpg) center/cover}#bgfx.photo>*{display:none}
+/* top bar links, menus above everything */
+.mpbar{position:relative;z-index:50}
+.pop,.menu{background:#0c1a2b!important;backdrop-filter:none!important;z-index:80}
+.mpl{display:flex;gap:2px;margin-left:6px}.mpl a{display:flex;align-items:center;gap:7px;padding:7px 11px;border-radius:10px;color:var(--tx2);font-weight:600;font-size:13.5px}.mpl a:hover{background:var(--s2);color:var(--tx)}
+.mpbar .kbtn{min-width:min(300px,22vw)}
+@media(max-width:1250px){.mpl a span{display:none}}@media(max-width:700px){.mpl{display:none}}
